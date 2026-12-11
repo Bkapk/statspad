@@ -28,8 +28,11 @@ System stats, media controls and a remote trackpad in the tablet's browser, over
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" width="760"
-       alt="Statspad on a tablet-sized Home in dark mode with made-up data: live stats and music playing, then the layout is changed on the PC and the screen re-arranges itself live">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/demo-dark.gif">
+    <img src="docs/screenshots/demo-light.gif" width="760"
+         alt="Statspad on a tablet with made-up data: skipping to a new track with new cover art, dragging the volume, swiping to live CPU and network graphs on System, then Now Playing, and opening the page menu to go back Home">
+  </picture>
 </p>
 
 Free and open source. The tablet needs only a browser. No telemetry or analytics. The dashboard is served by your
@@ -38,46 +41,22 @@ computer. In this README, "the PC" means the Windows PC or Mac that runs Statspa
 
 ## What's on the screen
 
-<table>
-<tr>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-system-stats.svg" width="40" height="40" alt=""><br>
-<b>System stats</b><br>
-CPU per thread, memory, network and disks, about once a second.
-</td>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-now-playing.svg" width="40" height="40" alt=""><br>
-<b>Now playing</b><br>
-Artwork, play/pause and skip. Windows: Spotify, browser tabs and other apps that report playback. Mac: Spotify and Music.
-</td>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-volume-output.svg" width="40" height="40" alt=""><br>
-<b>Volume and output</b><br>
-Set the volume and mute. On Windows, also switch between speakers and headphones.
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-remote-trackpad.svg" width="40" height="40" alt=""><br>
-<b>Remote trackpad</b><br>
-Move the pointer, click, scroll and type. Off until you switch it on, and off again after 2 idle minutes by default. On a Mac, it asks for Accessibility permission.
-</td>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-macro-buttons.svg" width="40" height="40" alt=""><br>
-<b>Macro buttons</b><br>
-Hotkeys, app launches, media keys and Lock PC. The PC runs only actions from your own config. Windows.
-</td>
-<td width="33%" valign="top">
-<img src="docs/press/icons/feature-statsy.svg" width="40" height="40" alt=""><br>
-<b>Statsy, the assistant</b><br>
-Type or talk. Bring your own AI: Ollama on the PC, your OpenAI or Anthropic key, or Claude Code or Codex.
-</td>
-</tr>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/press/features-dark.png">
+    <img alt="Six features: System stats (CPU per thread, memory, network and disks), Now playing (artwork, play/pause and skip), Volume and output (volume, mute and switching speakers or headphones), Remote trackpad (pointer, click, scroll and type, off until you switch it on), Macro buttons (hotkeys, app launches and Lock PC from your own config) and Statsy, the assistant (type or talk, bring your own AI)." src="docs/press/features-light.png" width="860">
+  </picture>
+</p>
 
 <details>
 <summary>All features</summary>
 
+- **System stats:** CPU per thread, memory, network and disks, about once a second.
+- **Now playing:** artwork, play/pause and skip. Windows: Spotify, browser tabs and other apps that report playback. Mac: Spotify and Music.
+- **Volume and output:** set the volume and mute. On Windows, also switch between speakers and headphones.
+- **Remote trackpad:** move the pointer, click, scroll and type. Off until you switch it on, and off again after 2 idle minutes by default. On a Mac, it asks for Accessibility permission.
+- **Macro buttons:** hotkeys, app launches, media keys and Lock PC. The PC runs only actions from your own config. Windows.
+- **Statsy, the assistant:** type or talk. Bring your own AI: Ollama on the PC, your OpenAI or Anthropic key, or Claude Code or Codex.
 - **GPU:** load, temperature and VRAM on NVIDIA cards; other cards through LibreHardwareMonitor. Windows.
 - **Weather:** now, the next 10 hours and 7 days. The theme can follow sunrise and sunset.
 - **Calendar and to-dos:** events from a private Google, iCloud or Outlook calendar link, and a to-do list kept on the PC.
@@ -210,49 +189,14 @@ Details and troubleshooting: [docs/pairing.md](docs/pairing.md).
 
 Made-up data from `statspad demo`: songs, places and numbers are invented. They follow your light or dark theme.
 
-<table>
-<tr>
-<td width="33%" align="center" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-home-ipad-dark.png">
-  <img src="docs/screenshots/v2-home-ipad-light.png" width="240" alt="Statspad Home on a tablet in landscape, with demo data: now playing with cover art, system stats, volume, weather, markets, to-dos, open windows and device batteries">
-</picture><br>
-<sub>Home</sub>
-</td>
-<td width="33%" align="center" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-now-playing-ipad-dark.png">
-  <img src="docs/screenshots/v2-now-playing-ipad-light.png" width="240" alt="The Now Playing screen on a tablet, with demo data: cover art, track title, progress bar, skip and play/pause, and quieter, mute and louder buttons">
-</picture><br>
-<sub>Now playing</sub>
-</td>
-<td width="33%" align="center" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-system-ipad-dark.png">
-  <img src="docs/screenshots/v2-system-ipad-light.png" width="240" alt="The System screen on a tablet, with demo data: CPU, memory, GPU, network and disks, with buttons for media, apps and shortcuts">
-</picture><br>
-<sub>System</sub>
-</td>
-</tr>
-<tr>
-<td align="center" valign="middle">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-remote-phone-dark.png">
-  <img src="docs/screenshots/v2-remote-phone-light.png" width="160" alt="The Remote screen on a phone, with demo data: a trackpad area, left and right click buttons and a box to type text on the PC">
-</picture><br>
-<sub>Remote, on a phone</sub>
-</td>
-<td colspan="2" align="center" valign="middle">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-layout-dark.png">
-  <img src="docs/screenshots/app-layout-light.png" width="500" alt="The Statspad app on the PC, demo data: the Home layout editor for a paired tablet">
-</picture><br>
-<sub>The PC app: arrange each screen's Home</sub>
-</td>
-</tr>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/press/screenshots-dark.png">
+    <img alt="Five Statspad screens with demo data. Top row, on a tablet: Home, with now playing, system stats, volume, weather, markets, to-dos, open windows and device batteries; Now playing, with cover art, progress bar and skip, play/pause and volume buttons; System, with CPU, memory, GPU, network and disks and buttons for media, apps and shortcuts. Bottom row: the Remote screen on a phone, with a trackpad area, click buttons and a box to type text on the PC; and the Statspad app on the PC, showing the Home layout editor for a paired tablet." src="docs/press/screenshots-light.png" width="860">
+  </picture>
+</p>
 
-Every page at tablet and laptop sizes: [docs/screenshots](docs/screenshots/).
+Full-size images, every page at tablet and laptop sizes: [docs/screenshots](docs/screenshots/).
 
 ## Privacy
 
