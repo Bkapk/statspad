@@ -129,7 +129,7 @@ async function tap(pg, sel) { await pg.click(sel); await sleep(450); }
         check(s.sheetFits && s.sheetInside, `${name} ${theme}: the guide fits the screen, nothing sticks out (scrolls: ${s.sheetScrolls}, ${s.sheetW} px wide)`);
         check(!s.banner, `${name} ${theme}: no banner under the guide`);
         check(s.seen === '1' && s.path === '/', `${name} ${theme}: seen is saved and the address is / (${s.path})`);
-        check(s.theme === (theme === 'light' ? '#f2f2f7' : '#000000'), `${name} ${theme}: theme-color ${s.theme}`);
+        check(s.theme === (theme === 'light' ? '#eef0f4' : '#000000'), `${name} ${theme}: theme-color ${s.theme}`);
         await shot(pg, `a2-${name}-guide-${theme}`);
         await tap(pg, '#detc .pbtn');
         s = await state(pg);

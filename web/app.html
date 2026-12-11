@@ -23,22 +23,22 @@
      PC-only page (the tray window's WebView2 or this PC's browser), so custom properties and grid are fine here. */
   :root {
     color-scheme: dark;
-    --bg: #111113; --side: #18181b; --card: #1d1d20; --raise: #26262a; --field: #26262a;
-    --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
-    --text: #f2f2f4; --dim: #a1a1a8; --faint: #6e6e76;
-    --accent: #0a84ff; --accent-t: rgba(10,132,255,.16); --on-accent: #fff;
-    --ok: #30d158; --warn: #ff9f0a; --warn-text: #ff9f0a; --fail: #ff453a; --off: #636366;
-    --ok-t: rgba(48,209,88,.14); --warn-t: rgba(255,159,10,.14); --fail-t: rgba(255,69,58,.14);
+    --bg: #000000; --side: #11141a; --card: #11141a; --raise: #20242b; --field: #20242b;
+    --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
+    --text: #f5f7f9; --dim: #a6adb9; --faint: #868c97;
+    --accent: #0f72ee; --accent-text: #5fa7ff; --accent-t: rgba(15,114,238,0.2); --on-accent: #fff;
+    --ok: #4fd57f; --ok-fill: #259f56; --warn: #fea83b; --warn-text: #fea83b; --fail: #ff5c55; --off: #656971;
+    --ok-t: rgba(79,213,127,0.14); --warn-t: rgba(254,168,59,0.14); --fail-t: rgba(255,92,85,0.14);
   }
   @media (prefers-color-scheme: light) {
     :root {
       color-scheme: light;
-      --bg: #f5f5f7; --side: #ececf0; --card: #fff; --raise: #f0f0f3; --field: #f0f0f3;
-      --line: rgba(0,0,0,.08); --line2: rgba(0,0,0,.14);
-      --text: #1d1d1f; --dim: #6c6c70; --faint: #8e8e93;
-      --accent: #007aff; --accent-t: rgba(0,122,255,.10);
-      --ok: #248a3d; --warn: #ff9500; --warn-text: #a35200; --fail: #d70015; --off: #aeaeb2;
-      --ok-t: rgba(52,199,89,.14); --warn-t: rgba(255,149,0,.14); --fail-t: rgba(255,59,48,.10);
+      --bg: #eef0f4; --side: #e5e8ed; --card: #fff; --raise: #e7eaee; --field: #e7eaee;
+      --line: rgba(16,24,40,.08); --line2: rgba(16,24,40,.14);
+      --text: #090b0f; --dim: #525864; --faint: #666c77;
+      --accent: #0066ea; --accent-text: #004dc4; --accent-t: rgba(0,102,234,0.1);
+      --ok: #007938; --ok-fill: #259f56; --warn: #d46600; --warn-text: #923e00; --fail: #bb0916; --off: #666c77;
+      --ok-t: rgba(0,121,56,0.12); --warn-t: rgba(212,102,0,0.14); --fail-t: rgba(187,9,22,0.09);
     }
   }
   * { box-sizing: border-box; }
@@ -48,7 +48,7 @@
   body { font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   h1, h2, p, ul, dl, dd, fieldset { margin: 0; padding: 0; }
   ul { list-style: none; }
-  a { color: var(--accent); text-decoration: none; }
+  a { color: var(--accent-text); text-decoration: none; }
   button, input, textarea { font: inherit; color: inherit; }
   svg { display: block; flex: none; }
   :focus { outline: none; }
@@ -68,8 +68,8 @@
     font-weight: 500; position: relative; }
   .app-nav-item svg { width: 18px; height: 18px; color: var(--dim); }
   .app-nav-item:hover { background: var(--line); }
-  .app-nav-item.is-current { background: var(--accent-t); color: var(--accent); font-weight: 600; }
-  .app-nav-item.is-current svg { color: var(--accent); }
+  .app-nav-item.is-current { background: var(--accent-t); color: var(--accent-text); font-weight: 600; }
+  .app-nav-item.is-current svg { color: var(--accent-text); }
   .app-nav-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .app-badge { font-size: 12px; font-weight: 600; color: var(--dim); background: var(--raise); min-width: 20px; height: 20px; line-height: 20px;
     padding: 0 6px; border-radius: 10px; text-align: center; }
@@ -106,7 +106,7 @@
   .app-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   .app-btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
   .app-btn-danger { color: var(--fail); }
-  .app-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent); font-weight: 500; }
+  .app-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent-text); font-weight: 500; }
   .app-link:hover { text-decoration: underline; }
 
   /* status dots: is-ok / is-warn / is-fail / is-off / is-unknown */
@@ -252,7 +252,7 @@
   .app-check-row.is-fail > .app-sr { color: var(--fail); background: var(--fail-t); }
   .app-check-detail, .app-check-fix { grid-column: 2 / -1; color: var(--dim); font-size: 13px; min-width: 0; overflow-wrap: anywhere; word-wrap: break-word; }
   .app-check-fix { color: var(--text); }
-  .app-check-fix:before { content: "\2192\00a0"; color: var(--accent); }
+  .app-check-fix:before { content: "\2192\00a0"; color: var(--accent-text); }
   .app-check-row.is-off .app-check-name { color: var(--dim); }
   /* a row with nothing to fix fits on one line: twenty checks stay one calm list, the ones that need you stand out */
   .app-check-row:not(.is-warn):not(.is-fail):not(:has(.app-check-fix)) { grid-template-columns: 10px auto minmax(0, 1fr) auto; padding: 10px 16px; }
@@ -278,7 +278,7 @@
     position: relative; cursor: pointer; flex: none; transition: background-color .2s; }
   .app-switch:before { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 10px; background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
-  .app-switch:checked { background: var(--ok); }
+  .app-switch:checked { background: var(--ok-fill); }
   .app-switch:checked:before { transform: translateX(16px); }
   .app-switch:disabled { opacity: .45; cursor: default; }
   #st-msg { margin-top: 10px; min-height: 20px; }
@@ -377,19 +377,19 @@
   .lay-t:focus-visible { outline: none; }
   .lay-t.is-sel { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--accent); z-index: 6; }
   .lay-t.is-ro { cursor: default; }
-  .lay-x { position: absolute; left: -7px; top: -7px; width: 20px; height: 20px; border-radius: 10px; background: #3a3a3c; color: #fff; cursor: pointer;
+  .lay-x { position: absolute; left: -7px; top: -7px; width: 20px; height: 20px; border-radius: 10px; background: #30343b; color: #fff; cursor: pointer;
     display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #000; z-index: 3; }
   .lay-x:before { content: ""; width: 9px; height: 1.75px; border-radius: 1px; background: currentColor; }
   .lay-t.is-sel .lay-x, .lay-grid:not(.is-dragging) .lay-t:not(.is-ro):hover .lay-x { display: flex; }
   .lay-drop { position: absolute; border-radius: 10px; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .lay-t.lay-lift { z-index: 8; cursor: grabbing; transform: scale(1.04); opacity: .96; transition: none;
     box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4); }
-  .lay-fold { position: absolute; left: -18px; right: -124px; height: 0; border-top: 1.5px dashed rgba(255,159,10,.9); z-index: 4; pointer-events: none; }
-  .lay-fold span { position: absolute; right: 0; top: -10px; font-size: 11px; font-weight: 600; color: #000; background: #ff9f0a; padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+  .lay-fold { position: absolute; left: -18px; right: -124px; height: 0; border-top: 1.5px dashed rgba(254,168,59,0.9); z-index: 4; pointer-events: none; }
+  .lay-fold span { position: absolute; right: 0; top: -10px; font-size: 11px; font-weight: 600; color: #000; background: #fea83b; padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
   .lay-below { position: absolute; left: -10px; right: -10px; background: rgba(0,0,0,.38); z-index: 3; pointer-events: none; }
   .lay-empty { position: absolute; top: 14px; right: 14px; bottom: 14px; left: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; text-align: center; border: 1.5px dashed rgba(255,255,255,.22); border-radius: 14px; color: #a1a1a8; font-size: 13px; padding: 20px; }
-  .lay-empty b { color: #f2f2f4; font-size: 14px; }
+    gap: 10px; text-align: center; border: 1.5px dashed rgba(255,255,255,.22); border-radius: 14px; color: #a6adb9; font-size: 13px; padding: 20px; }
+  .lay-empty b { color: #f5f7f9; font-size: 14px; }
   .lay-aside { flex: 0 1 280px; align-self: flex-start; padding-top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .lay-aside h2 { font-size: 15px; }
   .lay-aside p { color: var(--dim); font-size: 13px; }
@@ -420,7 +420,7 @@
   .lay-sz small { font-size: 11px; font-weight: 600; line-height: 1; color: var(--dim); }
   .lay-sz[aria-checked=true] { border-color: var(--accent); background: var(--accent-t); box-shadow: inset 0 0 0 1px var(--accent); }
   .lay-sz[aria-checked=true] i s { background: var(--accent); opacity: 1; }
-  .lay-sz[aria-checked=true] small { color: var(--accent); }
+  .lay-sz[aria-checked=true] small { color: var(--accent-text); }
   .lay-sz:disabled { opacity: .38; cursor: default; background: transparent; }
   .lay-foot1 .app-btn-danger { margin-left: 6px; }
   /* popovers: the screen menu and the + tray */
@@ -435,7 +435,7 @@
   .lay-opt[aria-selected=true] { background: var(--accent-t); }
   .lay-opt b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lay-opt small { grid-column: 2; color: var(--dim); font-size: 12.5px; }
-  .lay-opt svg { grid-row: 1 / span 2; grid-column: 3; width: 16px; height: 16px; color: var(--accent); }
+  .lay-opt svg { grid-row: 1 / span 2; grid-column: 3; width: 16px; height: 16px; color: var(--accent-text); }
   .lay-sep { height: 1px; background: var(--line); margin: 6px 4px; }
   .lay-tray-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 0 10px; padding: 7px 8px 7px 10px; border-radius: 8px; cursor: grab; touch-action: none; }
   .lay-tray-row:hover { background: var(--raise); }
@@ -467,20 +467,20 @@
   .mc-head h1 { margin-bottom: 0 !important; flex: 1 1 auto; }
   .mc-nt { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 10px; margin-bottom: 10px;
     background: var(--accent-t); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-  .mc-nt > svg { width: 18px; height: 18px; color: var(--accent); margin-top: 1px; }
+  .mc-nt > svg { width: 18px; height: 18px; color: var(--accent-text); margin-top: 1px; }
   .mc-nt p { flex: 1; font-size: 13px; line-height: 18px; color: var(--text); }
   .mc-nt.is-warn { background: var(--warn-t); border-color: color-mix(in srgb, var(--warn) 38%, transparent); }
   .mc-nt.is-warn > svg { color: var(--warn-text); }
   .mc-nt.is-fail { background: var(--fail-t); border-color: color-mix(in srgb, var(--fail) 38%, transparent); }
   .mc-nt.is-fail > svg { color: var(--fail); }
-  .mc-lnk { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 500; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .mc-lnk { background: none; border: 0; padding: 0; color: var(--accent-text); font-weight: 500; cursor: pointer; font-size: 13px; white-space: nowrap; }
   .mc-gl { display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: #fff; flex: none; width: 28px; height: 28px; }
   .mc-gl svg { width: 55%; height: 55%; }
   .mc-grid { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 14px; height: calc(100vh - 150px); min-height: 400px; }
   .mc-list { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .mc-grp { color: var(--dim); font-size: 12.5px; font-weight: 600; margin: 12px 0 4px 8px; }
   .mc-grp:first-child { margin-top: 0; }
-  .mc-grp.is-drop { color: var(--accent); }
+  .mc-grp.is-drop { color: var(--accent-text); }
   .mc-row { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 8px 0 6px; border-radius: 9px; border: 0; background: none;
     width: 100%; text-align: left; cursor: pointer; color: var(--text); flex: none; }
   .mc-row:hover { background: var(--line); }
@@ -490,7 +490,7 @@
   .mc-row .mc-tx b { display: block; font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mc-row .mc-tx small { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mc-row.is-sel { background: var(--accent-t); }
-  .mc-row.is-sel .mc-tx b { color: var(--accent); font-weight: 600; }
+  .mc-row.is-sel .mc-tx b { color: var(--accent-text); font-weight: 600; }
   .mc-row.is-grey { opacity: .5; }
   .mc-row.is-grey .mc-gl { filter: grayscale(1); }
   .mc-row.is-over { box-shadow: 0 -2px 0 var(--accent); }
@@ -590,7 +590,7 @@
   .mc-ig { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 4px; width: 280px; }
   .mc-ig button { aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--dim); background: var(--raise); border: 0; cursor: pointer; padding: 0; }
   .mc-ig button svg { width: 20px; height: 20px; }
-  .mc-ig button.is-on { background: #ff9f0a; color: #fff; }
+  .mc-ig button.is-on { background: #fea83b; color: #0b0d12; }
   .mc-tip { padding: 6px 8px; font-size: 12px; color: var(--dim); }
   .mc-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (prefers-reduced-motion: reduce) { .mc-stp, .gd-sheet { transition: none; } }
@@ -647,7 +647,7 @@
   .gd-tilew .mc-lnk { margin-left: auto; font-size: 12.5px; }
   .gd-tilew.is-ok { color: var(--ok); }
   .gd-tilew.is-dim { color: var(--dim); }
-  .gd-hr .app-check-fix button { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+  .gd-hr .app-check-fix button { background: none; border: 0; padding: 0; color: var(--accent-text); cursor: pointer; font: inherit; }
   @media (max-width: 760px) { .gd-steps { grid-template-columns: 1fr; } }
   button.mc-keys { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
   .mc-sw + .mc-sw { margin-top: 2px; }
@@ -659,7 +659,7 @@
 <body class="app">
 <div class="app-shell">
   <nav class="app-side" aria-label="Statspad">
-    <p class="app-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#1c1c1e"/><rect x="6" y="8" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="8" width="14" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="14" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="14" width="9" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="20" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="20" width="17" height="4" rx="2" fill="#30d158"/></svg><span class="app-brand-name">Statspad</span> <span class="app-demo" id="demo-tag" hidden>Demo</span></p>
+    <p class="app-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#1c1c1e"/><rect x="6" y="8" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="8" width="14" height="4" rx="2" fill="#0f72ee"/><rect x="6" y="14" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="14" width="9" height="4" rx="2" fill="#0f72ee"/><rect x="6" y="20" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="20" width="17" height="4" rx="2" fill="#259f56"/></svg><span class="app-brand-name">Statspad</span> <span class="app-demo" id="demo-tag" hidden>Demo</span></p>
     <ul class="app-nav">
       <li><a class="app-nav-item" href="#overview" data-page="overview" title="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 13h7v6H4z"/></svg><span class="app-nav-label">Overview</span></a></li>
       <li><a class="app-nav-item" href="#devices" data-page="devices" title="Devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span class="app-nav-label">Devices</span> <span class="app-badge" id="nav-devices"></span></a></li>
@@ -1340,15 +1340,15 @@
   };
   // colour and glyph per module, as on setup's step 2
   var MOD = {
-    system: ['#0a84ff', 'cpu'], media: ['#ff375f', 'note'], volume: ['#0a84ff', 'vol_up'], macros: ['#ff9f0a', 'bolt'],
-    weather: ['#64d2ff', 'cloud_sun'], calendar: ['#ff453a', 'cal'], todos: ['#bf5af2', 'todo'], markets: ['#30d158', 'chart'],
-    assistant: ['#5e5ce6', 'spark'], remote: ['#8e8e93', 'trackpad'], battery: ['#30d158', 'battery'], clock: ['#ac8e68', 'clock'],
-    uptime: ['#64d2ff', 'activity'], windows: ['#64d2ff', 'windows'], clipboard: ['#ff9f0a', 'clipboard'], mcp: ['#5e5ce6', 'plug'],
-    updates: ['#30d158', 'update']
+    system: ['#0f72ee', 'cpu'], media: ['#e32762', 'note'], volume: ['#0f72ee', 'vol_up'], macros: ['#e77400', 'bolt'],
+    weather: ['#089ac3', 'cloud_sun'], calendar: ['#e23532', 'cal'], todos: ['#a63ece', 'todo'], markets: ['#259f56', 'chart'],
+    assistant: ['#6159e1', 'spark'], remote: ['#73787f', 'trackpad'], battery: ['#259f56', 'battery'], clock: ['#1d9999', 'clock'],
+    uptime: ['#089ac3', 'activity'], windows: ['#089ac3', 'windows'], clipboard: ['#e77400', 'clipboard'], mcp: ['#6159e1', 'plug'],
+    updates: ['#259f56', 'update']
   };
   var OPTIONAL = { markets: 1 };
   function modTile(m) {
-    var look = MOD[m.id] || ['#8e8e93', 'app'];
+    var look = MOD[m.id] || ['#73787f', 'app'];
     var li = el('li', 'app-mod' + (m.on ? ' is-on' : '') + (m.supported === false ? ' is-unsupported' : ''));
     li.setAttribute('data-module', m.id);
     var g = el('span', 'app-mod-glyph');
@@ -1415,11 +1415,11 @@
   // A layout is an ordered list of tiles {id, w, h}; the screen packs it first-fit, so editing means changing the order
   // and the sizes. Every edit is an op (a function on the working copy): undo keeps snapshots, a refused save (409)
   // can apply the same ops again on top of the newest layout.
-  var LOOK = { media: ['Now Playing', 'note', '#ff375f'], stats: ['System', 'cpu', '#0a84ff'], volume: ['Volume', 'vol', '#0a84ff'],
-    audio: ['Output', 'speaker', '#5e5ce6'], weather: ['Weather', 'cloud', '#3a7fe0'], talk: ['Hold to Talk', 'mic', '#0a84ff'],
-    lock: ['Lock PC', 'lock', '#636366'], markets: ['Markets', 'chart', '#30d158'], today: ['Today', 'cal', '#ff453a'],
-    windows: ['Windows', 'windows', '#64d2ff'], clipboard: ['Clipboard', 'clipboard', '#ff9f0a'], battery: ['Battery', 'battery', '#30d158'],
-    uptime: ['Uptime', 'activity', '#64d2ff'] };
+  var LOOK = { media: ['Now Playing', 'note', '#e32762'], stats: ['System', 'cpu', '#0f72ee'], volume: ['Volume', 'vol', '#0f72ee'],
+    audio: ['Output', 'speaker', '#6159e1'], weather: ['Weather', 'cloud', '#168dd9'], talk: ['Hold to Talk', 'mic', '#0f72ee'],
+    lock: ['Lock PC', 'lock', '#73787f'], markets: ['Markets', 'chart', '#259f56'], today: ['Today', 'cal', '#e23532'],
+    windows: ['Windows', 'windows', '#089ac3'], clipboard: ['Clipboard', 'clipboard', '#e77400'], battery: ['Battery', 'battery', '#259f56'],
+    uptime: ['Uptime', 'activity', '#089ac3'] };
   var ICO = {
     note: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>',
     cpu: '<path d="M6.5 6.5h11v11h-11z"/><path d="M9.5 9.5h5v5h-5zM9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/>',
@@ -1447,7 +1447,7 @@
   var Lay = { data: null, target: null, tab: {}, st: {}, undo: {}, sel: null, els: {}, view: null, press: null, drag: null,
     pop: null, flash: null, flashTimer: null, staleTimer: null, loading: false, scroll: null, bound: false };
 
-  function look(id) { return LOOK[id] || [id.charAt(0).toUpperCase() + id.slice(1), 'tile', '#636366']; }
+  function look(id) { return LOOK[id] || [id.charAt(0).toUpperCase() + id.slice(1), 'tile', '#73787f']; }
   function icon(id) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       ICO[look(id)[1]] + '</svg>';
@@ -2942,14 +2942,14 @@
   var MC_ICONS = ['bolt', 'play', 'next', 'prev', 'vol_up', 'vol_down', 'mute', 'app', 'terminal', 'folder', 'browser', 'keyboard',
     'lock', 'screenshot', 'activity', 'mic'];
   var STEPS = {                   // [label in the row, name in the menu, hint, tile icon, tile colour]
-    keys: ['Keys', 'Press keys', 'A shortcut', 'keys', '#ff9f0a'],
-    launch: ['App', 'Open an app', 'An installed app', 'launch', '#0a84ff'],
-    url: ['Link', 'Open a link', 'A web address', 'url', '#32ade6'],
-    text: ['Type', 'Type text', 'Plain text', 'text', '#a2845e'],
-    media: ['Media', 'Media key', 'Play, next, previous', 'media', '#ff375f'],
-    volume: ['Volume', 'Volume', 'Up, down, mute', 'volume', '#30b86a'],
-    wait: ['Wait', 'Wait', 'Pause between steps', 'wait', '#8e8e93'],
-    lock: ['Lock', 'Lock', 'Lock the screen', 'lock', '#636366']
+    keys: ['Keys', 'Press keys', 'A shortcut', 'keys', '#e77400'],
+    launch: ['App', 'Open an app', 'An installed app', 'launch', '#0f72ee'],
+    url: ['Link', 'Open a link', 'A web address', 'url', '#168dd9'],
+    text: ['Type', 'Type text', 'Plain text', 'text', '#1d9999'],
+    media: ['Media', 'Media key', 'Play, next, previous', 'media', '#e32762'],
+    volume: ['Volume', 'Volume', 'Up, down, mute', 'volume', '#259f56'],
+    wait: ['Wait', 'Wait', 'Pause between steps', 'wait', '#73787f'],
+    lock: ['Lock', 'Lock', 'Lock the screen', 'lock', '#73787f']
   };
   var STEP_ORDER = ['keys', 'launch', 'url', 'text', 'media', 'volume', 'wait', 'lock'];
   var MEDIA_KEYS = [['play_pause', 'Play/Pause'], ['next', 'Next'], ['prev', 'Previous']];
@@ -3188,7 +3188,7 @@
     if (m.id === Mc.sel) b.setAttribute('aria-current', 'true');
     b.appendChild(miEl('grip', 'mc-grip'));
     var d = (m.id === Mc.sel && Mc.d) ? Mc.d : m;
-    b.appendChild(gl(otherOs(m) ? '#8e8e93' : '#ff9f0a', d.icon && MI[d.icon] ? d.icon : (STEPS[primeType(d)] || STEPS.keys)[3]));
+    b.appendChild(gl(otherOs(m) ? '#73787f' : '#e77400', d.icon && MI[d.icon] ? d.icon : (STEPS[primeType(d)] || STEPS.keys)[3]));
     var t = el('span', 'mc-tx'); t.appendChild(el('b', null, d.label)); t.appendChild(el('small', null, sumM(d)));
     b.appendChild(t);
     if (otherOs(m)) b.appendChild(el('span', 'mc-chip', m.platform === 'mac' ? 'Mac only' : 'PC only'));
@@ -3357,7 +3357,7 @@
     var h = el('div', 'mc-ed-h');
     var tile = el('button', 'mc-gl'); tile.type = 'button';
     tile.innerHTML = mi(d.icon && MI[d.icon] ? d.icon : (STEPS[primeType(d)] || STEPS.keys)[3]);
-    tile.style.backgroundColor = other ? '#8e8e93' : '#ff9f0a';
+    tile.style.backgroundColor = other ? '#73787f' : '#e77400';
     tile.setAttribute('aria-label', 'Change icon'); tile.title = 'Change icon';
     tile.disabled = other || !!d.readonly;
     tile.onclick = function () { iconPicker(tile); };
@@ -3696,7 +3696,7 @@
       for (var k = 0; k < Mc.apps.length; k++) {
         if (f && Mc.apps[k].name.toLowerCase().indexOf(f) < 0) continue;
         if (++n > 60) break;
-        list.appendChild(popItem('launch', '#0a84ff', Mc.apps[k].name, '', (function (nm) { return function () {
+        list.appendChild(popItem('launch', '#0f72ee', Mc.apps[k].name, '', (function (nm) { return function () {
           Mc.d.steps[i].app = nm; Mc.pop.back = null; popClose(); touch(); mcSteps();
           var r = document.querySelector('.mc-sw[data-i="' + i + '"] .mc-pk'); if (r) r.focus();
         }; })(Mc.apps[k].name)));
