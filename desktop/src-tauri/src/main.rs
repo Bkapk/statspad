@@ -1137,7 +1137,7 @@ mod tests {
         let e = updates::Engine::new(std::env::temp_dir().join(format!("statspad-click-{}", std::process::id())));
         let running = e.begin().expect("the automatic check");
         assert!(e.begin().is_none(), "the click");
-        let src = include_str!("main.rs");
+        let src = include_str!("main.rs").replace("\r\n", "\n"); // a Windows checkout has CRLF
         let body = &src[src.find("fn tray_update(self: &Shared)").unwrap()..];
         let body = &body[..body.find("\n    }\n").unwrap()];
         assert!(body.find("upd.begin()").unwrap() < body.find("tray_update_text").unwrap());
