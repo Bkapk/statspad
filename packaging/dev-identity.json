@@ -1,0 +1,18 @@
+{
+  "productName": "Statspad Dev",
+  "mainBinaryName": "statspad-dev-app",
+  "identifier": "io.github.bkapk.statspad.dev",
+  "bundle": {
+    "shortDescription": "Statspad Dev (local test build)",
+    "windows": {
+      "nsis": {
+        "installerHooks": "nsis/dev-hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "statspad-desktop",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The Statspad tray app (Tauri v2): starts and supervises the Python server, tray menu, updates. See desktop/README.md.",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

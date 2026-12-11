@@ -1,0 +1,258 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# A release: pushing a tag vX.Y.Z builds the Windows installer and the macOS .dmg (Apple silicon) with the Mac
+# updater archive (.app.tar.gz), signs the Mac app with a stable self-signed identity and the installer and the
+# archive for the updater (minisign), each in a job of its own,
+# and attaches them, their .sig files, the .dmg, latest.json and SHA256SUMS to a DRAFT GitHub release with the
+# CHANGELOG section as notes. Nothing reaches users until the maintainer publishes the draft (the updater reads
+# /releases/latest/, which skips drafts). Once published, every installed Statspad whose tray switch "Check for
+# updates automatically" is on finds it at its next check; anyone can use the tray's "Check for updates". See
+# docs/releasing.md.
+#
+# The signing key never meets the build. The build job compiles code from PyPI, npm and crates.io and has no
+# secrets: it makes the installers without an updater signature and hands them over as workflow artifacts. Only the
+# sign job runs in the "release" environment, where TAURI_SIGNING_PRIVATE_KEY and its password live (and the
+# maintainer's approval, when the environment has required reviewers); it builds nothing, installs the pinned Tauri
+# CLI from desktop/package-lock.json without package scripts, and the key reaches one step: `tauri signer sign`.
+# The mac-sign job runs in the "mac-sign" environment (required reviewer, tags v* only), which holds only the Mac
+# certificate and its password; it builds nothing and re-signs the app the build job made (packaging/mac-sign.sh).
+# tools/release_check.py refuses a workflow where any other job reads a secret but GITHUB_TOKEN or runs in an
+# environment, where either signing job reads the other's secrets, where the sign job uses an action beyond checkout,
+# setup-node and download-artifact or attaches anything but the files it names (SIGN_ASSETS), or that builds on a runner it doesn't list for Windows or macOS.
+# Actions are pinned to commit SHAs (the check refuses one that isn't, in any job); the workflow token can read the
+# repo, and only the jobs that write the draft release can write. The check reads this file line by line: keep it
+# plain block-style YAML with exactly these five jobs (no flow style, anchors or quoted keys), or it refuses it.
+#
+# Windows x64 and macOS on Apple silicon (tools/release_check.py PLATFORMS); no Intel Mac build. The draft stays
+# unpublished until the Mac device test (docs/device-test-macos.md) passes on its .dmg.
+#
+# No Authenticode, and no Apple Developer ID or notarization (the Mac identity is self-signed, so Gatekeeper still
+# asks before the first open): docs/install.md says how to open it anyway.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Versions, key, workflow and notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0          # the whole history: the next step asks whether main has the tagged commit
+      - name: The tagged commit is on main (a v* tag on any other branch stops here, before any key)
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "The tagged commit isn't on main: merge it, then tag."; exit 1; }
+      - name: Tag, versions, identity, licences, update key and this workflow's shape (TEST key and test identities refused)
+        run: python3 tools/release_check.py "$GITHUB_REF_NAME"
+      - name: CHANGELOG.md has notes for this version
+        run: python3 tools/release_notes.py "${GITHUB_REF_NAME#v}" > /dev/null
+
+  build:
+    name: Installer (${{ matrix.name }}), no secrets
+    needs: check
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            artifact: installer-windows
+          - name: macOS Apple silicon
+            os: macos-15
+            artifact: installer-macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      STATSPAD_NO_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: "3.11"
+          enable-cache: false     # a release builds from uv.lock alone, never from a cache another run wrote
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "22"
+      - name: Rust (the runner's rustup; no third-party action)
+        shell: bash
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
+      - name: The server (PyInstaller, from uv.lock)
+        shell: bash
+        run: |
+          uv sync --locked --group build
+          uv run --no-sync python -m PyInstaller --noconfirm --clean --log-level WARN \
+            --distpath dist/sidecar --workpath packaging/build/pyi packaging/statspad.spec
+          exe=dist/sidecar/Statspad/statspad; [ -f "$exe.exe" ] && exe="$exe.exe"
+          test "$("$exe" version)" = "statspad ${GITHUB_REF_NAME#v}"
+          uv run --no-sync python tools/release_check.py --bundle dist/sidecar/Statspad
+      - name: Tauri CLI (from desktop/package-lock.json)
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+      - name: The installer (Tauri, NSIS), without an updater signature (the sign job adds it)
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: desktop
+        run: |
+          npx tauri build --ci --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+          v="${GITHUB_REF_NAME#v}"
+          mkdir -p ../out
+          cp "src-tauri/target/release/bundle/nsis/Statspad_${v}_x64-setup.exe" "../out/Statspad-Setup-${v}.exe"
+          ls -l ../out
+      - name: The app, its .dmg and the updater archive (Tauri), without an updater signature (the sign job adds it)
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: desktop
+        run: |
+          npx tauri build --ci --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+          v="${GITHUB_REF_NAME#v}"
+          b=src-tauri/target/release/bundle
+          test "$(uname -m)" = arm64
+          codesign --verify --deep --strict "$b/macos/Statspad.app"
+          mkdir -p ../out
+          cp "$b/dmg/Statspad_${v}_aarch64.dmg" "../out/Statspad-${v}-aarch64.dmg"
+          # what the updater installs on a Mac: Statspad.app in a .tar.gz, as Tauri's own updater archive has it
+          # (COPYFILE_DISABLE: no ._ resource-fork files in it)
+          COPYFILE_DISABLE=1 tar -czf "../out/Statspad-${v}-aarch64.app.tar.gz" -C "$b/macos" Statspad.app
+          ls -l ../out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  mac-sign:
+    name: Mac app, stable self-signed identity
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 20
+    environment: mac-sign      # MAC_SIGN_CERT and its password live here, behind a required reviewer
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: installer-macos
+          path: in
+      - name: The certificate into a temporary keychain (the only step that gets it)
+        env:
+          MAC_SIGN_CERT: ${{ secrets.MAC_SIGN_CERT }}
+          MAC_SIGN_CERT_PASSWORD: ${{ secrets.MAC_SIGN_CERT_PASSWORD }}
+        run: sh packaging/mac-sign.sh import
+      - name: Sign the app inside out, then pack the .dmg and the updater archive again
+        run: sh packaging/mac-sign.sh sign in out "${GITHUB_REF_NAME#v}"
+      - name: Delete the temporary keychain
+        if: always()
+        run: sh packaging/mac-sign.sh cleanup
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: installer-macos-signed
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+  sign:
+    name: Sign for the updater and draft the release
+    needs: mac-sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release       # the signing secrets live here (and the maintainer's approval, if required)
+    permissions:
+      contents: write          # create the draft release and upload to it; nothing else
+    steps:
+      - name: The signing secrets are set (checked for emptiness only, never printed)
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$KEY" || { echo "TAURI_SIGNING_PRIVATE_KEY isn't set in the release environment (docs/releasing.md)"; exit 1; }
+          test -n "$PASSWORD" || { echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD isn't set in the release environment"; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "22"
+      - name: The pinned Tauri CLI only (desktop/package-lock.json, no package scripts)
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: installer-windows
+          path: assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: installer-macos-signed
+          path: assets
+      - name: Sign the installer and the Mac updater archive, bound to this version (the only step that gets the key)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          node desktop/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "$v" "assets/Statspad-Setup-$v.exe"
+          node desktop/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "$v" "assets/Statspad-$v-aarch64.app.tar.gz"
+      - name: latest.json, then verified the way the app verifies it (key, bytes, signed version)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          python3 tools/latest_json.py "$v" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            "windows-x86_64=assets/Statspad-Setup-$v.exe" "darwin-aarch64=assets/Statspad-$v-aarch64.app.tar.gz"
+          python3 tools/release_check.py --latest assets/latest.json "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+      - name: The DRAFT release with the CHANGELOG section as notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          python3 tools/release_notes.py "$v" > notes.md
+          # each file named: only what this job made and checked, nothing else that landed in assets/
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Statspad $v" \
+            --notes-file notes.md "assets/Statspad-Setup-$v.exe" "assets/Statspad-Setup-$v.exe.sig" \
+            "assets/Statspad-$v-aarch64.dmg" "assets/Statspad-$v-aarch64.app.tar.gz" \
+            "assets/Statspad-$v-aarch64.app.tar.gz.sig" assets/latest.json
+
+  sums:
+    name: SHA256SUMS (what install.ps1 and install.sh check)
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check latest.json and its signature, hash every asset of the draft and attach SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "$GITHUB_REF_NAME" --pattern '*' --skip-existing
+          # latest.json is what every installed app trusts: this version, Windows and Apple silicon Macs only, this
+          # release's files (an .exe for Windows, an .app.tar.gz for the Mac), and
+          # each signature verified with the key in tauri.conf.json and bound to this version (tools/minisign_check.py)
+          python3 ../tools/release_check.py --latest latest.json "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GH_REPO"
+          rm -f SHA256SUMS
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber

@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up Statspad</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Statspad">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="/icons/apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<style>
+/* One-time setup. Same tokens as web/index.html: Apple system colours, dark base, .light swaps them.
+   iOS 9 Safari: no CSS Grid, no custom properties, prefixed flexbox. Motion is transform + opacity only. */
+/* the page keeps its scrollbar's room on both sides, scrolling or not: the column and header never shift sideways
+   between steps. A thin, quiet scrollbar on desktop browsers; touch screens overlay theirs and ignore this. */
+html { background: #000; scrollbar-gutter: stable both-edges; scrollbar-width: thin; scrollbar-color: #3a3a3c transparent; }
+html.light { scrollbar-color: #c7c7cc transparent; }
+body {
+  margin: 0; min-height: 100%; background: #000; color: #fff;
+  font-family: -apple-system, "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 15px; line-height: 1.3; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+* { -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-appearance: none; }
+button[disabled] { cursor: default; }
+input { font: inherit; }
+h1, h2, h3, p { margin: 0; }
+.num { -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
+.flex { display: -webkit-box; display: -webkit-flex; display: flex; }
+.center { -webkit-align-items: center; align-items: center; }
+.grow { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+.noshrink { -webkit-flex-shrink: 0; flex-shrink: 0; }
+.wrapf { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.dim { color: #8e8e93; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { display: block; }
+:focus { outline: none; }
+.kb :focus { outline: 3px solid #0a84ff; outline-offset: 2px; }
+.kb input:focus { outline-offset: 0; }
+
+/* ---------- top bar: mark, steps, theme ---------- */
+/* the header spans the same 1240px as the column and its preview, so the mark and the theme button line up with
+   them; mark and theme take equal room, so the steps pill sits on the page's centre line, like the column */
+#top { height: 72px; padding: 0 28px; position: relative; z-index: 4; max-width: 1296px; margin: 0 auto; }
+#mark { font-size: 19px; letter-spacing: -0.3px; -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+.topr { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; -webkit-box-pack: end; -webkit-justify-content: flex-end; justify-content: flex-end; }
+#mark svg { width: 30px; height: 30px; margin-right: 10px; }
+#mark b { font-weight: 600; }
+#mark span { font-weight: 400; }
+#mark em { font-style: normal; font-size: 13px; font-weight: 600; color: #8e8e93; margin-left: 10px; padding-left: 10px;
+  border-left: 1px solid #3a3a3c; letter-spacing: 0; line-height: 16px; }
+#steps { list-style: none; margin: 0 12px; padding: 3px; border-radius: 25px; background: #1c1c1e; }
+#steps li { display: block; }
+#steps button { height: 44px; padding: 0 16px 0 10px; border-radius: 22px; font-size: 14px; font-weight: 600; color: #8e8e93;
+  -webkit-transition: background-color .25s, color .25s; transition: background-color .25s, color .25s; }
+#steps button i { font-style: normal; width: 24px; height: 24px; border-radius: 12px; background: #2c2c2e; margin-right: 8px;
+  font-size: 12px; font-weight: 700; line-height: 24px; text-align: center; color: #8e8e93; display: block; }
+#steps button i svg { width: 14px; height: 14px; margin: 5px; }
+#steps button.done i { background: #30d158; color: #000; }
+#steps button[aria-current] { background: #3a3a3c; color: #fff; }
+#steps button[aria-current] i { background: #0a84ff; color: #fff; }
+.iconbtn { width: 40px; height: 40px; border-radius: 20px; background: #1c1c1e; color: #8e8e93; }
+.iconbtn svg { width: 20px; height: 20px; margin: 10px; }
+
+/* ---------- layout ---------- */
+/* one 640px column at the same x on every step; the Home preview (step 2 only) sits beside it in the right gutter on
+   wide screens and under the tiles on narrower ones, so the column never moves between steps */
+#wrap { position: relative; padding: 18px 28px 0; }
+#main { max-width: 640px; margin: 0 auto; }
+#aside { margin: 0 auto 8px; max-width: 400px; }
+.noaside #aside { display: none; }
+@media (min-width: 1288px) {
+  #aside { position: absolute; top: 18px; bottom: 0; left: 50%; width: 264px; max-width: none; margin: 0 0 0 356px; }
+  .pvbox { position: -webkit-sticky; position: sticky; top: 24px; }
+}
+
+.step { display: none; padding-bottom: 32px; }
+/* a step change: a short fade and a small rise, the same as the app page's */
+.step.cur { display: block; -webkit-animation: rise .2s cubic-bezier(.2,.8,.2,1) both; animation: rise .2s cubic-bezier(.2,.8,.2,1) both; }
+.step.cur.back { -webkit-animation-name: riseb; animation-name: riseb; }
+@-webkit-keyframes rise { from { opacity: 0; -webkit-transform: translate3d(0,6px,0); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translate3d(0,6px,0); } to { opacity: 1; transform: none; } }
+@-webkit-keyframes riseb { from { opacity: 0; -webkit-transform: translate3d(0,-6px,0); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes riseb { from { opacity: 0; transform: translate3d(0,-6px,0); } to { opacity: 1; transform: none; } }
+/* "Step 2 of 5": a quiet place marker above the title, not a second headline */
+.kick { font-size: 14px; font-weight: 600; color: #8e8e93; margin-bottom: 8px; }
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.12; }
+.lede { font-size: 17px; line-height: 1.45; color: #8e8e93; margin-top: 10px; max-width: 34em; }
+
+/* iOS grouped list, as in the dashboard's Settings. Group titles in sentence case, readable size. */
+.sg { font-size: 15px; font-weight: 600; color: #fff; margin: 32px 4px 10px; }
+.sl { background: #1c1c1e; border-radius: 18px; overflow: hidden; -webkit-box-shadow: inset 0 0 0 1px rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.045); }
+.row { min-height: 56px; padding: 10px 16px; font-size: 17px; }
+.row + .row { border-top: 1px solid #2c2c2e; }
+.row .rv { color: #8e8e93; font-size: 17px; }
+.sfoot { font-size: 14px; color: #8e8e93; margin: 8px 4px 0; line-height: 1.45; }
+.sfoot b { font-weight: 600; color: #aeaeb2; }
+.sfoot.bad { color: #ff9f0a; }
+.fld { display: block; width: 100%; height: 44px; border-radius: 11px; border: 0; background: #2c2c2e; color: #fff; padding: 0 14px;
+  font-size: 17px; -webkit-appearance: none; -webkit-user-select: text; user-select: text; }
+.fld::-webkit-input-placeholder { color: #636366; }
+.fld::placeholder { color: #636366; }
+.row .fld { margin-left: 16px; max-width: 320px; }
+.pgi { width: 32px; height: 32px; border-radius: 9px; color: #fff; margin-right: 14px; }
+.pgi svg { width: 19px; height: 19px; margin: 6.5px; }
+
+/* buttons */
+.btn { height: 50px; padding: 0 26px; border-radius: 25px; background: #0a84ff; color: #fff; font-size: 17px; font-weight: 600;
+  -webkit-transition: -webkit-transform .15s, opacity .2s; transition: transform .15s, opacity .2s; }
+.btn:active { -webkit-transform: scale(.97); transform: scale(.97); }
+.btn.sec { background: #2c2c2e; color: #fff; }
+.btn.sm { height: 40px; padding: 0 18px; border-radius: 20px; font-size: 15px; }
+.btn[disabled] { opacity: .4; }
+.btn svg { width: 18px; height: 18px; margin-right: 7px; display: inline-block; vertical-align: -3px; }
+.tbtn { min-height: 44px; padding: 0 10px; font-size: 17px; font-weight: 600; color: #0a84ff; }
+.tbtn.q { color: #8e8e93; font-weight: 500; }
+.tbtn.red { color: #ff453a; }
+
+/* switch, segmented */
+.sw { width: 51px; height: 31px; border-radius: 16px; background: #39393d; position: relative; -webkit-flex-shrink: 0; flex-shrink: 0;
+  -webkit-transition: background-color .25s; transition: background-color .25s; }
+.sw b { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff;
+  -webkit-box-shadow: 0 2px 4px rgba(0,0,0,.25); box-shadow: 0 2px 4px rgba(0,0,0,.25);
+  -webkit-transition: -webkit-transform .25s cubic-bezier(.3,1.2,.5,1); transition: transform .25s cubic-bezier(.3,1.2,.5,1); }
+.sw[aria-checked="true"] { background: #30d158; }
+.sw[aria-checked="true"] b { -webkit-transform: translateX(20px); transform: translateX(20px); }
+.seg { background: #2c2c2e; border-radius: 10px; padding: 2px; }
+.seg button { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; font-size: 14px; font-weight: 500;
+  padding: 8px 12px; border-radius: 8px; white-space: nowrap; color: #fff; }
+.seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: #636366; font-weight: 600; }
+
+/* sticky footer bar on the page's own colour: content scrolling under it fades out over 24px, no line cuts a tile
+   (no wider than the column: nothing to scroll sideways) */
+#bar { position: -webkit-sticky; position: sticky; bottom: 0; z-index: 3; padding: 8px 0 14px; margin-top: 8px; background: #000;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+#bar:before { content: ""; position: absolute; left: 0; right: 0; top: -24px; height: 24px; pointer-events: none;
+  background: -webkit-linear-gradient(top, rgba(0,0,0,0), #000); background: linear-gradient(to bottom, rgba(0,0,0,0), #000); }
+/* Back's text starts on the column's edge (the button keeps its 10px of tap room outside it) */
+#back { margin-left: -10px; }
+#bar .btn { min-width: 150px; }
+#bar.hide { display: none; }
+
+/* ---------- step 1 ---------- */
+.hostline { font-size: 15px; color: #8e8e93; }
+.hostline svg { width: 16px; height: 16px; margin-right: 6px; color: #8e8e93; }
+/* port outside 8790-8799: an amber notice, not more grey small print */
+#portnote { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,159,10,.12); color: #ffc46b; font-size: 14px; }
+#portnote b { color: #ff9f0a; }
+
+/* ---------- step 2: module tiles ---------- */
+.mods { margin: 26px -6px 0; }
+.mc { width: 33.333%; padding: 6px; }
+.mt { display: block; width: 100%; height: 136px; border-radius: 24px; background: #1c1c1e; padding: 14px; position: relative; text-align: left;
+  -webkit-box-shadow: inset 0 0 0 1px rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.045);
+  -webkit-transition: -webkit-transform .15s, opacity .25s, box-shadow .25s; transition: transform .15s, opacity .25s, box-shadow .25s; }
+.mt:active { -webkit-transform: scale(.97); transform: scale(.97); }
+/* the glyph keeps its own colour in both themes; off = the same colour, faded */
+.mt .g { display: block; position: absolute; top: 14px; left: 14px; width: 40px; height: 40px; border-radius: 13px; background: #8e8e93; color: #fff;
+  -webkit-transition: opacity .25s; transition: opacity .25s; }
+.mt[aria-pressed="false"] .g { opacity: .35; }
+.mt .g svg { width: 22px; height: 22px; margin: 9px; }
+.mt .ck { position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 13px; border: 2px solid #48484a;
+  -webkit-transition: background-color .2s, border-color .2s; transition: background-color .2s, border-color .2s; }
+.mt .ck svg { width: 16px; height: 16px; margin: 3px; color: #fff; opacity: 0; -webkit-transform: scale(.5); transform: scale(.5);
+  -webkit-transition: opacity .2s, -webkit-transform .25s cubic-bezier(.3,1.4,.5,1); transition: opacity .2s, transform .25s cubic-bezier(.3,1.4,.5,1); }
+.mt[aria-pressed="true"] .ck { background: #0a84ff; border-color: #0a84ff; }
+.mt[aria-pressed="true"] .ck svg { opacity: 1; -webkit-transform: none; transform: none; }
+/* on = the tick and full colour; off = a quieter tile. No blue frame on every tile. */
+.mt[aria-pressed="false"] { background: #111113; }
+.mt[aria-pressed="false"] .n { color: #aeaeb2; }
+.mt .tx { position: absolute; left: 14px; right: 14px; top: 64px; }
+.mt .n { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+/* up to two lines, so narrow tiles keep the whole sentence */
+/* always two lines tall, so a one-line description doesn't leave a ragged row */
+.mt .d { display: block; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 34px;
+  font-size: 13px; line-height: 17px; color: #8e8e93; margin-top: 2px; }
+/* "Optional": a small pill on the title's centre line, not loose small print on its baseline */
+.mt .tag, .opt .tag { display: inline-block; vertical-align: 2px; font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 6px;
+  border-radius: 8px; background: rgba(142,142,147,.2); color: #aeaeb2; margin-left: 6px; letter-spacing: 0; }
+.opt .tag { margin-left: 8px; }
+.mt[aria-disabled="true"] { opacity: .45; -webkit-box-shadow: none; box-shadow: none; }
+.mt[aria-disabled="true"] .ck { border-style: dashed; }
+.modcount { font-size: 15px; color: #8e8e93; margin: 14px 6px 0; }
+
+/* ---------- Allow control (macOS only): three plain steps, then a live line that flips when macOS says yes ---------- */
+.alw { margin-top: 22px; }
+.alw .row { display: block; padding: 14px 16px; }
+.alw .row b { display: block; font-size: 17px; font-weight: 600; }
+.alw .row span { display: block; font-size: 15px; line-height: 1.4; color: #8e8e93; margin-top: 2px; }
+.alive { display: -webkit-box; display: -ms-flexbox; display: flex; -webkit-box-align: center; -ms-flex-align: center; align-items: center; min-height: 52px; margin-top: 16px; padding: 10px 16px; border-radius: 14px; background: #2c2c2e; font-size: 15px; line-height: 1.4; }
+.alive.ok { color: #30d158; }
+.alive b { font-weight: 600; margin-right: 6px; }
+.light .alive { background: #e5e5ea; color: #000; }
+.light .alive.ok { color: #1f8a3c; }
+/* ---------- step 3: connect cards, one open at a time ---------- */
+.cc { margin-top: 12px; }
+.cc:first-child { margin-top: 26px; }
+.cc > h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+/* the header is the toggle; flex sits on an inner span (a button can't be a flex box in Safari before 11) */
+.cct { display: block; width: 100%; min-height: 64px; padding: 14px 16px; text-align: left; }
+.cct .st { font-size: 15px; font-weight: 400; letter-spacing: 0; color: #8e8e93; margin-left: 12px; text-align: right; }
+.cct .st.ok { color: #30d158; }
+.chv { width: 18px; height: 18px; margin-left: 10px; color: #636366; -webkit-transition: -webkit-transform .25s; transition: transform .25s; }
+.cct[aria-expanded="true"] .chv { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+.ccb[hidden] { display: none; }
+.cch { padding: 14px 16px; }
+.cch h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+.cch .st { font-size: 15px; color: #8e8e93; margin-left: 12px; text-align: right; }
+.cch .st.ok { color: #30d158; }
+.ccb { padding: 0 16px 16px; }
+.ccb .line { margin-top: 10px; }
+.ccb .line .fld { margin-right: 10px; }
+.msg { font-size: 15px; margin-top: 10px; min-height: 20px; color: #8e8e93; }
+.msg.ok { color: #30d158; }
+.msg.bad { color: #ff9f0a; }
+.res { margin-top: 8px; border-radius: 12px; background: #2c2c2e; overflow: hidden; }
+.res button { display: block; width: 100%; text-align: left; padding: 12px 14px; font-size: 16px; }
+.res button + button { border-top: 1px solid #3a3a3c; }
+.res button span { color: #8e8e93; margin-left: 6px; }
+.offcard { padding: 14px 16px; font-size: 15px; color: #8e8e93; }
+.opt { display: block; position: relative; padding: 13px 16px 13px 52px; cursor: pointer; }
+.opt + .opt { border-top: 1px solid #2c2c2e; }
+.opt input { position: absolute; opacity: 0; left: 0; top: 0; width: 1px; height: 1px; }
+.opt .rd { position: absolute; left: 16px; top: 15px; width: 22px; height: 22px; border-radius: 11px; border: 2px solid #48484a;
+  -webkit-transition: border-color .2s, border-width .2s; transition: border-color .2s, border-width .2s; }
+.opt input:checked + .rd { border: 7px solid #0a84ff; }
+.kb .opt input:focus + .rd { outline: 3px solid #0a84ff; outline-offset: 3px; }
+.opt .t { font-size: 17px; font-weight: 600; display: block; }
+.opt .s { font-size: 14px; color: #8e8e93; display: block; margin-top: 2px; }
+.opt .s.ok { color: #30d158; }
+.opt.na { cursor: default; }
+.opt.na .t { color: #636366; }
+.keybox { padding: 2px 16px 16px 52px; }
+.mlbl { font-size: 15px; color: #8e8e93; margin-right: 12px; }
+.ccb .line #amodel { margin-right: 0; }
+.light .mlbl { color: #6c6c70; }
+/* a command to run on the PC: monospace, selectable in one tap */
+.cmd { display: block; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #2c2c2e; color: #fff; border-radius: 9px;
+  padding: 9px 12px; margin-top: 6px; -webkit-user-select: all; user-select: all; word-break: break-all; }
+.light .cmd { background: #f2f2f7; color: #000; }
+.chips { margin: 4px -4px 0; }
+.chip { height: 40px; padding: 0 14px 0 10px; border-radius: 20px; background: #2c2c2e; font-size: 15px; font-weight: 500; margin: 4px;
+  -webkit-transition: background-color .2s; transition: background-color .2s; }
+.chip svg { width: 18px; height: 18px; margin-right: 7px; color: #8e8e93; }
+/* picked = a blue ring and tint, not a solid blue pill */
+.chip[aria-pressed="true"] { background: rgba(10,132,255,.16); color: #fff; -webkit-box-shadow: inset 0 0 0 2px #0a84ff; box-shadow: inset 0 0 0 2px #0a84ff; }
+.chip[aria-pressed="true"] svg { color: #409cff; }
+
+/* ---------- step 4: pair ---------- */
+.paircard { margin-top: 26px; padding: 22px; }
+/* a canvas that holds the 4-module quiet zone on all sides; fitQR() draws it at a whole number of device px per module */
+.qr { position: relative; width: 216px; height: 216px; border-radius: 18px; margin-right: 28px; }
+.qr canvas { display: block; border-radius: 18px; image-rendering: -webkit-optimize-contrast; image-rendering: pixelated; }
+.code { font-size: 36px; font-weight: 700; letter-spacing: 1px; line-height: 1; margin-top: 6px; white-space: nowrap; }
+.code span { margin-left: .28em; }
+.paircard .how { font-size: 19px; font-weight: 600; }
+.paircard .lbl { font-size: 13px; font-weight: 600; color: #8e8e93; }
+.paircard .url { font-size: 19px; font-weight: 600; margin: 4px 0 8px; word-break: break-all; }
+.paircard .exp { font-size: 14px; color: #8e8e93; margin-top: 4px; }
+.paircard .newl { padding: 0; }
+.paircard .cp { min-height: 32px; font-size: 15px; margin-left: 10px; padding: 0 4px; vertical-align: 1px; }
+.paircard .alt { margin-top: 10px; padding-top: 14px; border-top: 1px solid #2c2c2e; }
+.light .paircard .alt { border-top-color: #e5e5ea; }
+/* "<name> paired · Undo": stays until OK or Undo */
+.jn { margin-top: 14px; padding: 14px 16px; -webkit-box-shadow: inset 0 0 0 2px #30d158; box-shadow: inset 0 0 0 2px #30d158; }
+.jn .dev { width: 44px; height: 44px; border-radius: 12px; background: #30d158; color: #fff; margin-right: 14px; }
+.jn .dev svg { width: 24px; height: 24px; margin: 10px; }
+.jn h3 { font-size: 17px; font-weight: 600; }
+.jn p { font-size: 14px; color: #8e8e93; margin-top: 2px; }
+.light .jn p { color: #6c6c70; }
+.askrow { margin-top: 14px; border-radius: 18px; }
+.wait { margin-top: 18px; font-size: 17px; color: #8e8e93; }
+/* "listening" = the brand's three meters breathing, not a spinner */
+.mtr { width: 26px; height: 20px; margin-right: 12px; }
+.mtr i { display: block; height: 4px; border-radius: 2px; background: #0a84ff; margin-bottom: 4px; -webkit-transform-origin: 0 50%; transform-origin: 0 50%;
+  -webkit-animation: meter 1.6s ease-in-out infinite; animation: meter 1.6s ease-in-out infinite; }
+.mtr i:nth-child(2) { -webkit-animation-delay: .2s; animation-delay: .2s; }
+.mtr i:nth-child(3) { background: #30d158; -webkit-animation-delay: .4s; animation-delay: .4s; margin-bottom: 0; }
+@-webkit-keyframes meter { 0%, 100% { -webkit-transform: scaleX(.3); } 50% { -webkit-transform: scaleX(1); } }
+@keyframes meter { 0%, 100% { transform: scaleX(.3); } 50% { transform: scaleX(1); } }
+.req { margin-top: 14px; padding: 14px 16px; -webkit-animation: rise .4s cubic-bezier(.2,.8,.2,1) both; animation: rise .4s cubic-bezier(.2,.8,.2,1) both;
+  -webkit-box-shadow: inset 0 0 0 2px #0a84ff; box-shadow: inset 0 0 0 2px #0a84ff; }
+.req .dev { width: 44px; height: 44px; border-radius: 12px; background: #0a84ff; color: #fff; margin-right: 14px; }
+.req .dev svg { width: 24px; height: 24px; margin: 10px; }
+.req h3, .scr h3 { font-size: 17px; font-weight: 600; }
+.req p, .scr p { font-size: 14px; color: #8e8e93; margin-top: 2px; }
+/* the request: who, then the four check digits big enough to compare with the tablet, then Decline / Approve */
+.req { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.req > .grow { -webkit-flex: 1 1 60%; flex: 1 1 60%; }
+.req .btn { margin-left: 10px; margin-top: 14px; }
+.req .tbtn.q { margin-left: auto; margin-top: 14px; }
+.chk { width: 100%; margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; background: #2c2c2e; text-align: left;
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+.chk small { display: block; font-size: 14px; font-weight: 600; color: #8e8e93; }
+.chk b { display: block; font-size: 40px; font-weight: 700; letter-spacing: 10px; line-height: 1.1; }
+.req p.chkhint { color: #fff; font-size: 14px; }
+.light .req p.chkhint { color: #000; }
+.light .chk { background: #e5e5ea; }
+.light .chk small { color: #6c6c70; }
+@media (max-width: 600px) { .chk b { font-size: 34px; letter-spacing: 7px; } }
+.scr { margin-top: 14px; }
+.scr .hd { padding: 14px 16px; }
+.scr .dev { width: 44px; height: 44px; border-radius: 12px; background: #2c2c2e; color: #fff; margin-right: 14px; }
+.scr .dev svg { width: 24px; height: 24px; margin: 10px; }
+.owner { font-size: 13px; font-weight: 600; color: #30d158; margin-left: 8px; }
+/* permissions: one switch row each, the whole row is the switch */
+.perms { border-top: 1px solid #2c2c2e; }
+.prow { display: block; width: 100%; text-align: left; }
+.prow .pl { display: block; font-size: 17px; }
+.prow small { display: block; font-size: 14px; color: #8e8e93; margin-top: 2px; }
+.prow .pv { font-size: 15px; color: #8e8e93; margin-left: 12px; }
+.prow .sw { margin-left: 12px; }
+.prow[aria-checked="true"] .sw { background: #30d158; }
+.prow[aria-checked="true"] .sw b { -webkit-transform: translateX(20px); transform: translateX(20px); }
+.prow[disabled] .sw { opacity: .5; }
+.tips { margin-top: 26px; }
+.tips .seg { margin: 14px 16px 0; }
+.tipl { list-style: none; margin: 0; padding: 6px 16px 10px; counter-reset: t; }
+.tipl li { padding: 10px 0 10px 40px; position: relative; font-size: 16px; line-height: 1.4; }
+.tipl li:before { counter-increment: t; content: counter(t); position: absolute; left: 0; top: 9px; width: 26px; height: 26px; border-radius: 13px;
+  background: #2c2c2e; text-align: center; line-height: 26px; font-size: 13px; font-weight: 700; color: #8e8e93; }
+.tipl svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; color: #0a84ff; margin: 0 2px; }
+
+/* ---------- step 5: done ---------- */
+.mark { width: 112px; height: 112px; border-radius: 26px; background: #1c1c1e; padding: 26px 20px; margin-bottom: 26px;
+  -webkit-box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.mark i { display: block; height: 12px; border-radius: 6px; background: #3a3a3c; margin-bottom: 9px; overflow: hidden; }
+.mark i:last-child { margin-bottom: 0; }
+.mark b { display: block; height: 100%; border-radius: 6px; background: #0a84ff; -webkit-transform-origin: 0 50%; transform-origin: 0 50%;
+  -webkit-transform: scaleX(0); transform: scaleX(0); -webkit-transition: -webkit-transform .9s cubic-bezier(.2,.8,.2,1); transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.mark i:nth-child(2) b { -webkit-transition-delay: .12s; transition-delay: .12s; }
+.mark i:nth-child(3) b { background: #30d158; -webkit-transition-delay: .24s; transition-delay: .24s; }
+.mark.fill i:nth-child(1) b { -webkit-transform: scaleX(.72); transform: scaleX(.72); }
+.mark.fill i:nth-child(2) b { -webkit-transform: scaleX(.46); transform: scaleX(.46); }
+.mark.fill i:nth-child(3) b { -webkit-transform: scaleX(.84); transform: scaleX(.84); }
+.sum .row .k { width: 132px; color: #8e8e93; font-size: 15px; }
+.sum .row .v { font-size: 17px; }
+.sum .row .v.no { color: #636366; }
+/* each summary row opens its step: the whole row, with a chevron */
+.srow { display: block; width: 100%; text-align: left; position: relative; -webkit-transition: background-color .15s; transition: background-color .15s; }
+.srow:active, .prow:active:not([disabled]) { background: #2c2c2e; }
+.srow .chv { width: 16px; height: 16px; }
+@media (hover: hover) { .srow:hover, .cct:hover, .prow:hover:not([disabled]) { background: rgba(255,255,255,.04); } }
+.go { margin-top: 30px; }
+.go .btn { height: 56px; border-radius: 28px; font-size: 19px; padding: 0 34px; }
+
+/* ---------- preview: the Home screen building itself ---------- */
+/* A small tablet in landscape: the same dark bezel in both themes, the screen in the page's theme. Inside, Home as the
+   dashboard lays it out: its default tiles, in its order and sizes, packed on its 6-column grid, and its page dots. */
+.pvf { border-radius: 22px; background: #1c1c1e; padding: 8px; -webkit-box-shadow: 0 0 0 1px #3a3a3c, 0 24px 48px rgba(0,0,0,.45); box-shadow: 0 0 0 1px #3a3a3c, 0 24px 48px rgba(0,0,0,.45); }
+.pvs { border-radius: 14px; background: #000; padding: 10px 6px 7px; position: relative; overflow: hidden; }
+.pvh { padding: 0 2px 8px; }
+.pvh b { display: block; font-size: 14px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvh small { display: block; font-size: 11px; color: #8e8e93; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvt { position: relative; height: 0; }
+.pvc { position: absolute; border-radius: 8px; background: #1c1c1e; overflow: hidden; }
+.pvc svg { position: absolute; left: 6px; top: 6px; width: 13px; height: 13px; }
+.pvc em { position: absolute; left: 6px; right: 4px; bottom: 5px; font-style: normal; font-size: 11px; line-height: 13px; font-weight: 600; color: #aeaeb2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvc.pop { -webkit-animation: pop .35s cubic-bezier(.3,1.3,.5,1) both; animation: pop .35s cubic-bezier(.3,1.3,.5,1) both; }
+@-webkit-keyframes pop { from { opacity: 0; -webkit-transform: scale(.8); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+.pvd { text-align: center; font-size: 0; line-height: 0; margin-top: 7px; }
+.pvd i { display: inline-block; width: 4px; height: 4px; border-radius: 2px; background: #3a3a3c; margin: 0 2px; }
+.pvd i:first-child { background: #aeaeb2; }
+.pvempty { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-size: 13px; color: #8e8e93; }
+.pvcap { font-size: 14px; color: #8e8e93; margin: 12px 4px 0; text-align: center; }
+.pvcap b { color: #fff; font-weight: 600; }
+
+/* ---------- tablet gate ---------- */
+#gate { display: none; min-height: 100%; padding: 60px 24px; text-align: center; }
+.gated #gate { display: block; }
+.gated #top, .gated #wrap { display: none; }
+#gate .card { max-width: 440px; margin: 40px auto 0; padding: 30px 26px 26px; border-radius: 28px; background: #1c1c1e; }
+#gate svg.m { width: 64px; height: 64px; margin: 0 auto 18px; }
+#gate h1 { font-size: 30px; letter-spacing: -0.7px; }
+#gate p { font-size: 16px; color: #8e8e93; margin-top: 10px; line-height: 1.45; }
+#gcode { height: 64px; margin-top: 22px; text-align: center; font-size: 34px; font-weight: 700; letter-spacing: 10px; padding-left: 24px; border-radius: 16px; }
+#gate .btn { width: 100%; margin-top: 12px; }
+#gate .glbl { display: block; text-align: left; font-size: 14px; font-weight: 600; color: #8e8e93; margin: 18px 4px 6px; }
+/* the error sits right under the code it is about, in red, and rings the field (it beat .msg.bad before) */
+#gate p.msg { font-size: 15px; margin-top: 10px; min-height: 0; }
+#gate p.msg:empty { margin-top: 0; }
+#gate p.msg.bad { color: #ff453a; font-weight: 600; }
+#gcode[aria-invalid="true"] { -webkit-box-shadow: inset 0 0 0 2px #ff453a; box-shadow: inset 0 0 0 2px #ff453a; }
+.light #gate .glbl { color: #6c6c70; }
+#gate svg.m { border-radius: 15px; -webkit-box-shadow: 0 0 0 1px rgba(255,255,255,.08); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+.light #gate svg.m { -webkit-box-shadow: none; box-shadow: none; }
+/* the PC's own page shows the tablet code big, so it can be read from across the desk */
+.scode { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
+.scode span { margin-left: .28em; }
+.codeexp { display: block; font-size: 13px; color: #8e8e93; margin-top: 4px; }
+.light .codeexp { color: #6c6c70; }
+
+/* sits above the sticky Back / Next bar, never on top of its buttons */
+#toast { position: fixed; left: 16px; right: 16px; bottom: 104px; max-width: 340px; margin: 0 auto; text-align: center; z-index: 9; padding: 12px 16px;
+  border-radius: 22px; background: rgba(58,58,60,.97); color: #fff; font-size: 15px; font-weight: 500; opacity: 0; pointer-events: none;
+  -webkit-transform: translateY(12px); transform: translateY(12px); -webkit-transition: opacity .25s, -webkit-transform .25s; transition: opacity .25s, transform .25s; }
+#toast.show { opacity: 1; -webkit-transform: none; transform: none; }
+#demo { display: none; text-align: center; font-size: 13px; color: #ff9f0a; padding: 6px; background: #1c1c1e; }
+.isdemo #demo { display: block; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1100px) {
+  #top { padding: 0 20px; }
+  #wrap { padding: 12px 20px 0; }
+  #steps button { padding: 0 12px 0 6px; }
+  #mark em { display: none; }
+  h1 { font-size: 30px; }
+}
+@media (max-width: 899px) {
+  #steps button span { display: none; }
+  #steps button { padding: 0 6px; }
+  #steps button[aria-current] span { display: inline; }
+  #steps button[aria-current] { padding-right: 14px; }
+}
+@media (max-width: 600px) {
+  #mark span, #mark b { display: none; }
+  /* phone: the five numbered steps only (the title below says which one this is), so the pill fits between the mark
+     and the theme button */
+  #steps button, #steps button[aria-current] { width: 40px; height: 40px; border-radius: 20px; padding: 0 8px; }
+  #steps button[aria-current] span { display: none; }
+  #steps button i { margin-right: 0; }
+  #aside { display: none; }
+  .mc { width: 50%; }
+  .qr { margin: 0 auto 20px; }
+  .sum .row .k { width: 96px; }
+  .paircard .flex.pc { display: block; text-align: center; }
+  h1 { font-size: 28px; }
+  .lede { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step.cur, .req, .pvc.pop { -webkit-animation: none; animation: none; }
+  .mtr i { -webkit-animation: none; animation: none; -webkit-transform: scaleX(.7); transform: scaleX(.7); }
+  .mark b, .sw b, .mt .ck svg, .chv { -webkit-transition: none; transition: none; }
+}
+
+/* ---------- light theme ---------- */
+html.light, .light body { background: #f2f2f7; color: #000; }
+.light #steps, .light .sl, .light .mt, .light .iconbtn, .light #gate .card { background: #fff; }
+.light .sl, .light .mt { -webkit-box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.055); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.055); }
+.light .mt[aria-disabled="true"] { -webkit-box-shadow: none; box-shadow: none; }
+.light #steps { -webkit-box-shadow: 0 1px 2px rgba(0,0,0,.05); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.light #steps button i, .light .tipl li:before { background: #e5e5ea; color: #6c6c70; }
+.light #steps button[aria-current] { background: #e5e5ea; color: #000; }
+.light #steps button[aria-current] i, .light .mt[aria-pressed="true"] .ck, .light .btn,
+.light .req .dev { background: #007aff; border-color: #007aff; }
+.light #steps button.done i { background: #34c759; color: #fff; }
+.light #steps button[aria-current] i { color: #fff; }
+.light .dim, .light #steps button, .light .lede, .light .kick, .light .sfoot, .light .row .rv, .light .mt .d, .light .mt .tag, .light .modcount,
+.light .cct .st, .light .msg, .light .opt .s, .light .paircard .lbl, .light .paircard .exp, .light .wait, .light .req p, .light .scr p,
+.light .prow small, .light .prow .pv, .light .sum .row .k, .light .pvcap, .light #gate p, .light #mark em, .light .hostline, .light .hostline svg, .light .iconbtn { color: #6c6c70; }
+.light .sfoot b { color: #3a3a3c; }
+.light .tbtn, .light .tipl svg { color: #007aff; }
+.light .sg { color: #000; }
+.light #portnote { background: rgba(255,149,0,.13); color: #7a4100; }
+.light #portnote b { color: #c93400; }
+.light .mt[aria-pressed="false"] { background: #f9f9fb; }
+.light .mt[aria-pressed="false"] .n { color: #6c6c70; }
+.light #gate p.msg.bad { color: #d70015; }
+.light #gcode[aria-invalid="true"] { -webkit-box-shadow: inset 0 0 0 2px #d70015; box-shadow: inset 0 0 0 2px #d70015; }
+.light .tbtn.q { color: #6c6c70; }
+.light .tbtn.red { color: #d70015; }
+.light .row + .row, .light .opt + .opt { border-color: #e5e5ea; }
+.light .fld, .light .seg, .light .chip, .light .res, .light .scr .dev, .light .btn.sec { background: #e5e5ea; color: #000; }
+.light .chip[aria-pressed="true"] { background: rgba(0,122,255,.1); -webkit-box-shadow: inset 0 0 0 2px #007aff; box-shadow: inset 0 0 0 2px #007aff; }
+.light .chip[aria-pressed="true"] svg { color: #007aff; }
+.light .perms { border-color: #e5e5ea; }
+.light .prow[aria-checked="true"] .sw { background: #34c759; }
+.light .chv { color: #aeaeb2; }
+.light .srow:active, .light .prow:active:not([disabled]) { background: #e5e5ea; }
+@media (hover: hover) { .light .srow:hover, .light .cct:hover, .light .prow:hover:not([disabled]) { background: rgba(0,0,0,.03); } }
+.light .fld::-webkit-input-placeholder { color: #8e8e93; }
+.light .fld::placeholder { color: #8e8e93; }
+.light .seg button { color: #000; }
+.light .seg button[aria-checked="true"], .light .seg button[aria-selected="true"] { background: #fff; -webkit-box-shadow: 0 1px 3px rgba(0,0,0,.15); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.light .res button + button { border-color: #d1d1d6; }
+.light .mt .ck { border-color: #c7c7cc; }
+.light .sw { background: #e5e5ea; }
+.light .sw[aria-checked="true"] { background: #34c759; }
+.light .opt .rd { border-color: #c7c7cc; }
+.light .opt input:checked + .rd { border-color: #007aff; }
+.light .opt.na .t, .light .sum .row .v.no { color: #aeaeb2; }
+.light .msg.ok, .light .opt .s.ok, .light .cct .st.ok, .light .owner { color: #248a3d; }
+.light .msg.bad, .light .sfoot.bad { color: #c93400; }
+.light .req { -webkit-box-shadow: inset 0 0 0 2px #007aff; box-shadow: inset 0 0 0 2px #007aff; }
+.light .mtr i, .light .mark b { background: #007aff; }
+.light .mtr i:nth-child(3), .light .mark i:nth-child(3) b { background: #34c759; }
+.light .chip svg { color: #6c6c70; }
+.light #bar { background: #f2f2f7; }
+.light #bar:before { background: -webkit-linear-gradient(top, rgba(242,242,247,0), #f2f2f7); background: linear-gradient(to bottom, rgba(242,242,247,0), #f2f2f7); }
+.light .pvf { -webkit-box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 24px 48px rgba(0,0,0,.16); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 24px 48px rgba(0,0,0,.16); }
+.light .pvs { background: #f2f2f7; }
+.light .pvc { background: #fff; }
+.light .pvh small, .light .pvc em, .light .pvempty { color: #6c6c70; }
+.light .pvd i { background: #d1d1d6; }
+.light .pvd i:first-child { background: #6c6c70; }
+.light .mt .tag, .light .opt .tag { background: rgba(142,142,147,.16); }
+.light .pvcap b { color: #000; }
+.light #mark em { border-color: #d1d1d6; }
+.light .kb :focus { outline-color: #007aff; }
+.light #demo { background: #fff; color: #c93400; }
+.light #toast { background: rgba(28,28,30,.94); }
+</style>
+</head>
+<body>
+<div id="demo" role="note">Demo data: this page isn't talking to a Statspad server.</div>
+
+<div id="gate">
+  <form class="card" id="gform" novalidate>
+    <svg class="m" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#1c1c1e"/><rect x="6" y="8" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="8" width="14" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="14" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="14" width="9" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="20" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="20" width="17" height="4" rx="2" fill="#30d158"/></svg>
+    <h1 id="gtitle">Enter the setup code</h1>
+    <p id="gintro">It's on your PC: in the window where Statspad is running, and on the setup page that opened there. It works once, and makes this screen the owner.</p>
+    <div id="gfields">
+      <label class="sr" for="gcode">Setup code, 6 digits</label>
+      <input class="fld num" id="gcode" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="000 000" aria-describedby="gmsg">
+    </div>
+    <p class="msg" id="gmsg" role="alert" aria-live="assertive"></p>
+    <div id="gnamebox">
+      <label class="glbl" for="gname">Name this screen</label>
+      <input class="fld" id="gname" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false">
+    </div>
+    <button class="btn" type="submit" id="ggo">Continue</button>
+  </form>
+</div>
+
+<header id="top" class="flex center">
+  <div id="mark" class="flex center">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#1c1c1e"/><rect x="6" y="8" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="8" width="14" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="14" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="14" width="9" height="4" rx="2" fill="#0a84ff"/><rect x="6" y="20" width="20" height="4" rx="2" fill="#3a3a3c"/><rect x="6" y="20" width="17" height="4" rx="2" fill="#30d158"/></svg>
+    <b>Stats</b><span>pad</span><em>Setup</em>
+  </div>
+  <nav aria-label="Setup steps" class="noshrink"><ol id="steps" class="flex"></ol></nav>
+  <div class="topr flex"><button class="iconbtn noshrink" id="theme" type="button" aria-label="Switch to light theme"></button></div>
+</header>
+
+<div id="wrap">
+  <main id="main">
+
+    <section class="step" id="s-welcome" aria-labelledby="h-welcome">
+      <p class="kick">Step 1 of 5</p>
+      <h1 id="h-welcome" tabindex="-1">Let's set up this PC</h1>
+      <p class="lede">Choose what your tablet shows, connect a few things, pair a screen. About two minutes. Every choice can be changed later in Settings.</p>
+      <p class="sg">This PC</p>
+      <div class="sl">
+        <div class="row flex center">
+          <label for="pcname" class="noshrink">Name</label>
+          <input class="fld grow" id="pcname" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false">
+        </div>
+        <div class="row flex center hostline" id="hostline"></div>
+      </div>
+      <p class="sfoot">Screens show this name at the top of Home and when they look for the PC on your network.</p>
+      <p class="sfoot" id="portnote" role="status" hidden></p>
+      <div id="tabletcode"></div>
+    </section>
+
+    <section class="step" id="s-modules" aria-labelledby="h-modules">
+      <p class="kick">Step 2 of 5</p>
+      <h1 id="h-modules" tabindex="-1">Choose what you want</h1>
+      <p class="lede">Each one is a tile on Home. Off means no tile and no background work on the PC.</p>
+      <div class="mods flex wrapf" id="mods" role="group" aria-label="Modules"></div>
+      <p class="modcount" id="modcount" aria-live="polite"></p>
+    </section>
+
+    <section class="step" id="s-allow" aria-labelledby="h-allow">
+      <p class="kick">Step 3 of 6</p>
+      <h1 id="h-allow" tabindex="-1">Allow control</h1>
+      <p class="lede">Remote and macros press keys and move the pointer for you, and macOS only lets an app do that once you allow it.</p>
+      <div class="sl alw" role="list">
+        <div class="row" role="listitem"><b>1. Open Accessibility</b><span>In System Settings, choose Privacy &amp; Security, then Accessibility.</span></div>
+        <div class="row" role="listitem"><b>2. Turn Statspad on</b><span>Find Statspad in the list and switch it on. Not there? Click + and pick Statspad from Applications.</span></div>
+        <div class="row" role="listitem"><b>3. Confirm if asked</b><span>macOS may want your password or Touch ID. If you see a padlock, click it first.</span></div>
+      </div>
+      <div class="go flex center wrapf" style="margin-top:18px">
+        <button class="btn" id="allowopen" type="button">Open System Settings</button>
+        <p class="sfoot" style="margin:0 0 0 18px">Opens Privacy &amp; Security &rarr; Accessibility.</p>
+      </div>
+      <p class="alive" id="alive" role="status" aria-live="polite"></p>
+      <p class="sfoot" id="allowfoot">Remote and macros stay off until you allow it. You can do it later from Modules.</p>
+    </section>
+
+    <section class="step" id="s-connect" aria-labelledby="h-connect">
+      <p class="kick">Step 3 of 5</p>
+      <h1 id="h-connect" tabindex="-1">Connect what you use</h1>
+      <p class="lede">Only for the modules you turned on. Links and keys are stored in this PC's keychain and never shown again.</p>
+      <div id="connect"></div>
+      <p class="sfoot" id="needsnothing" style="margin-top:22px"></p>
+    </section>
+
+    <section class="step" id="s-pair" aria-labelledby="h-pair">
+      <p class="kick">Step 4 of 5</p>
+      <h1 id="h-pair" tabindex="-1">Pair a screen</h1>
+      <p class="lede" id="pairlede">On the tablet, scan the code or open the address in Safari or Chrome. Then approve it here.</p>
+      <div class="sl paircard">
+        <div class="flex center pc">
+          <div class="qr noshrink" id="qr" role="img" aria-label="QR code with this PC's one-time pairing link"></div>
+          <div class="grow">
+            <p class="how" id="pairhow">Scan it with the tablet’s camera.</p>
+            <p class="exp num" id="pairexp"></p>
+            <button type="button" class="tbtn newl" id="pairnew">New link</button>
+            <div class="alt">
+              <p class="lbl">No camera? On the screen, open</p>
+              <p class="url num"><span id="pairurl"></span><button type="button" class="tbtn cp" id="paircopy">Copy</button></p>
+              <p class="lbl" id="codelbl">and type the code</p>
+              <p class="code num" id="code" aria-labelledby="codelbl"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="joined" aria-live="polite"></div>
+      <div id="pending" aria-live="polite"></div>
+      <div class="wait flex center" id="waiting"><span class="mtr noshrink" aria-hidden="true"><i></i><i></i><i></i></span><span id="waittxt">Waiting for a screen…</span></div>
+      <button type="button" class="sl row prow askrow" role="switch" id="askfirst" aria-checked="false"><span class="flex center"><span class="grow"><span class="pl">Ask me before a new device joins</span><small id="asknote"></small></span><span class="sw noshrink" aria-hidden="true"><b></b></span></span></button>
+      <div id="screens"></div>
+      <div class="sl tips" id="tips"></div>
+    </section>
+
+    <section class="step" id="s-done" aria-labelledby="h-done">
+      <div class="mark" id="donemark" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      <h1 id="h-done" tabindex="-1">You're set</h1>
+      <p class="lede" id="donelede"></p>
+      <p class="sg">Summary</p>
+      <div class="sl sum" id="summary"></div>
+      <p class="sg">On this PC</p>
+      <div class="sl">
+        <div class="row flex center">
+          <span class="grow" id="autolbl">Start Statspad when I sign in</span>
+          <button class="sw" id="auto" type="button" role="switch" aria-checked="true" aria-labelledby="autolbl"><b></b></button>
+        </div>
+      </div>
+      <p class="sfoot" id="autofoot" aria-live="polite">Runs quietly in the background, so screens find the PC after a restart.</p>
+      <div class="go flex center wrapf">
+        <button class="btn" id="opendash" type="button">Open dashboard</button>
+        <button class="tbtn" id="openbrowser" type="button" hidden>Open in browser instead</button>
+        <p class="sfoot" style="margin:0 0 0 18px">Change anything later in Settings, or come back to this page at <b>/setup</b>.</p>
+      </div>
+    </section>
+
+    <aside id="aside" aria-label="Preview of Home"><div class="pvbox">
+      <div class="pvf"><div class="pvs">
+        <div class="pvh"><b id="pvgreet">Good evening</b><small id="pvsub"></small></div>
+        <div class="pvt" id="pvt"></div>
+        <p class="pvempty" id="pvempty">No tiles yet</p>
+        <div class="pvd" id="pvd"></div>
+      </div></div>
+      <p class="pvcap" id="pvcap"></p>
+    </div></aside>
+
+    <div id="bar" class="flex center">
+      <button class="tbtn q" id="back" type="button">Back</button>
+      <span class="grow"></span>
+      <button class="tbtn q" id="skip" type="button">Skip for now</button>
+      <button class="btn" id="next" type="button" style="margin-left:12px">Continue</button>
+    </div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Statspad setup. ES5 only (iOS 9 Safari): no let/const/arrows/fetch/Object.assign/Element.closest. */
+(function () {
+  'use strict';
+  var qs = parseQuery(location.search);
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- icons (same drawing as web/index.html) ---------- */
+  var S2 = 'fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"';
+  var F = 'fill="currentColor" stroke="none"';
+  var ICON = {
+    cpu: '<path ' + S2 + ' d="M6.5 6.5h11v11h-11z"/><path ' + S2 + ' d="M9.5 9.5h5v5h-5zM9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/>',
+    note: '<path ' + S2 + ' d="M9 18V5.5l11-2.5v12.5"/><circle ' + S2 + ' cx="6.5" cy="18" r="2.5"/><circle ' + S2 + ' cx="17.5" cy="15.5" r="2.5"/>',
+    vol_up: '<path ' + S2 + ' d="M3.5 9.5h3L11 5.5v13l-4.5-4h-3z"/><path ' + S2 + ' d="M14.5 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    bolt: '<path ' + S2 + ' d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+    cloud_sun: '<path ' + S2 + ' d="M8.5 3.5v1M3.5 8.5h1M4.9 4.9l.7.7M12.1 4.9l-.7.7"/><path ' + S2 + ' d="M5.6 11.6A3.5 3.5 0 1 1 11.8 8"/><path ' + S2 + ' d="M9 20h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-.9A4 4 0 0 0 9 20z"/>',
+    cal: '<path ' + S2 + ' d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>',
+    todo: '<circle ' + S2 + ' cx="12" cy="12" r="8.5"/><path ' + S2 + ' d="M8.5 12.3l2.4 2.4 4.6-5"/>',
+    chart: '<path ' + S2 + ' d="M3.5 19.5h17"/><path ' + S2 + ' d="M4.5 15l4.5-5 3.5 3 6.5-7.5"/>',
+    spark: '<path ' + S2 + ' d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2L5 10.5l5.2-1.8z"/><path ' + S2 + ' d="M18.5 16v4M16.5 18h4"/>',
+    trackpad: '<rect ' + S2 + ' x="3" y="4" width="18" height="14" rx="3"/><path ' + S2 + ' d="M3 14h18M12 14v4"/>',
+    battery: '<rect ' + S2 + ' x="2.5" y="7" width="17" height="10" rx="2.5"/><path ' + S2 + ' d="M22 10.5v3"/><path ' + F + ' d="M5 9.5h8v5H5z"/>',
+    clock: '<circle ' + S2 + ' cx="12" cy="12" r="8.5"/><path ' + S2 + ' d="M12 7.5V12l3 2"/>',
+    lock: '<path ' + S2 + ' d="M5 11h14v9H5z"/><path ' + S2 + ' d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    next: '<path ' + F + ' d="M2.5 6v12l8.5-6zM11 6v12l8.5-6z"/><path ' + S2 + ' d="M21 6v12"/>',
+    windows: '<path ' + S2 + ' d="M7.5 7.5V4.5h13v10h-3"/><path ' + S2 + ' d="M3.5 9.5h13v10h-13z"/><path ' + S2 + ' d="M3.5 12.5h13"/>',
+    clipboard: '<path ' + S2 + ' d="M8.5 4.5h-3v16h13v-16h-3"/><path ' + S2 + ' d="M8.5 3h7v3h-7zM8.5 11h7M8.5 15h5"/>',
+    prev: '<path ' + F + ' d="M21.5 6v12L13 12zM13 6v12l-8.5-6z"/><path ' + S2 + ' d="M3 6v12"/>',
+    vol_down: '<path ' + S2 + ' d="M3.5 9.5h3L11 5.5v13l-4.5-4h-3z"/><path ' + S2 + ' d="M14.5 9a4 4 0 0 1 0 6"/>',
+    mute: '<path ' + S2 + ' d="M3.5 9.5h3L11 5.5v13l-4.5-4h-3z"/><path ' + S2 + ' d="M15 9.5l5 5M20 9.5l-5 5"/>',
+    app: '<path ' + S2 + ' d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+    keyboard: '<path ' + S2 + ' d="M2.5 6h19v12h-19z"/><path ' + S2 + ' d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+    screenshot: '<path ' + S2 + ' d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><circle ' + S2 + ' cx="12" cy="12" r="3"/>',
+    moon: '<path ' + S2 + ' d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+    sun: '<circle ' + S2 + ' cx="12" cy="12" r="4"/><path ' + S2 + ' d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    mic: '<path ' + S2 + ' d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z"/><path ' + S2 + ' d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    browser: '<circle ' + S2 + ' cx="12" cy="12" r="9"/><path ' + S2 + ' d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>',
+    terminal: '<path ' + S2 + ' d="M3 5h18v14H3z"/><path ' + S2 + ' d="M7 10l3 2.5L7 15M12.5 15H17"/>',
+    activity: '<path ' + S2 + ' d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+    folder: '<path ' + S2 + ' d="M3 7a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    play: '<path ' + F + ' d="M3.5 5.5v13l9-6.5z"/><path ' + F + ' d="M15 5.5h2.6v13H15zM19.4 5.5H22v13h-2.6z"/>',
+    tick: '<path ' + S2 + ' stroke-width="2.25" d="M5 12.5l4.5 4.5L19 7.5"/>',
+    tablet: '<rect ' + S2 + ' x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path ' + S2 + ' d="M11 18.5h2"/>',
+    pc: '<path ' + S2 + ' d="M3 4.5h18v12H3z"/><path ' + S2 + ' d="M9 20.5h6M12 16.5v4"/>',
+    locate: '<path ' + S2 + ' d="M20.5 3.5L3.5 10.5l7 3 3 7z"/>',
+    share: '<path ' + S2 + ' d="M8.5 9H6.5v11h11V9h-2M12 14V3M8.5 6.5L12 3l3.5 3.5"/>',
+    plus: '<rect ' + S2 + ' x="4" y="4" width="16" height="16" rx="4"/><path ' + S2 + ' d="M12 8.5v7M8.5 12h7"/>',
+    plug: '<path ' + S2 + ' d="M9 3.5v4M15 3.5v4M6.5 7.5h11v3.5a5.5 5.5 0 0 1-11 0zM12 16.5v4"/>',
+    update: '<path ' + S2 + ' d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+    chev: '<path ' + S2 + ' d="M9.5 5.5l6.5 6.5-6.5 6.5"/>',
+    dots: '<circle ' + F +' cx="12" cy="5.5" r="1.8"/><circle ' + F + ' cx="12" cy="12" r="1.8"/><circle ' + F + ' cx="12" cy="18.5" r="1.8"/>'
+  };
+  function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON[n] || '') + '</svg>'; }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* Module look: the dashboard's tile colours where it has one. */
+  var MOD = {
+    system: ['System', 'cpu', '#0a84ff', 'CPU, memory, GPU and disks'],
+    media: ['Media', 'note', '#ff375f', 'What’s playing, with controls'],
+    volume: ['Volume', 'vol_up', '#0a84ff', 'Volume, mute and output device'],
+    macros: ['Macros', 'bolt', '#ff9f0a', 'Buttons that run things on the PC'],
+    weather: ['Weather', 'cloud_sun', '#64d2ff', 'Now and the next days'],
+    calendar: ['Calendar', 'cal', '#ff453a', 'Today’s events from a calendar link'],
+    todos: ['To-dos', 'todo', '#bf5af2', 'A short list, kept on the PC'],
+    markets: ['Markets', 'chart', '#30d158', 'Stocks and currencies, up to 8 symbols (coming soon)'],
+    assistant: ['Statsy', 'spark', '#5e5ce6', 'Ask about your PC by voice or text'],
+    remote: ['Remote', 'trackpad', '#8e8e93', 'The tablet as trackpad and keyboard'],
+    battery: ['Battery', 'battery', '#30d158', 'Mouse, keyboard and controller'],
+    clock: ['Clock', 'clock', '#ac8e68', 'A calm full-screen clock'],
+    uptime: ['Uptime', 'activity', '#64d2ff', 'How long the PC has been on'],
+    windows: ['Windows', 'windows', '#64d2ff', 'The PC’s open windows'],
+    clipboard: ['Clipboard', 'clipboard', '#ff9f0a', 'Copy between the PC and the tablet'],
+    mcp: ['AI clients', 'plug', '#5e5ce6', 'Let an AI app on this PC read stats and press macros'],
+    updates: ['Updates', 'update', '#30d158', 'Show when a newer Statspad is ready and restart into it from a screen']
+  };
+  function isMcp(s) { return s && s.kind === 'mcp'; }
+  function realScreens() { var o = [], l = S.screens || []; for (var i = 0; i < l.length; i++) if (!isMcp(l[i])) o.push(l[i]); return o; }
+  function mcpScreen() { var l = S.screens || []; for (var i = 0; i < l.length; i++) if (isMcp(l[i])) return l[i]; return null; }
+  // The server may add modules this page doesn't know yet: show them with their own name, a neutral glyph and grey.
+  function lookOf(m) { return MOD[m.id] || [m.name || m.id, 'app', '#8e8e93', '']; }
+  /* Home's default tiles as the dashboard draws them (settings.HOME: order and size in cells, on a 6-column grid):
+     [tile, label, icon, colour, width, height, the modules that bring it]. Clock and Remote are pages, not tiles. */
+  var PVT = [['media', 'Media', 'note', '#ff375f', 2, 2, 'media'], ['stats', 'System', 'cpu', '#0a84ff', 2, 1, 'system'],
+    ['volume', 'Volume', 'vol_up', '#0a84ff', 2, 1, 'volume'], ['weather', 'Weather', 'cloud_sun', '#64d2ff', 1, 1, 'weather'],
+    ['audio', 'Output', 'vol_up', '#5e5ce6', 1, 1, 'volume'], ['talk', 'Statsy', 'mic', '#0a84ff', 1, 1, 'assistant'],
+    ['lock', 'Lock PC', 'lock', '#8e8e93', 1, 1, 'macros'], ['markets', 'Markets', 'chart', '#30d158', 2, 1, 'markets'],
+    ['today', 'Today', 'cal', '#ff453a', 2, 2, 'calendar|todos'], ['windows', 'Windows', 'windows', '#64d2ff', 2, 1, 'windows'],
+    ['clipboard', 'Clipboard', 'clipboard', '#ff9f0a', 2, 1, 'clipboard'], ['battery', 'Battery', 'battery', '#30d158', 2, 1, 'battery']];
+  // the dashboard's pages after Home, each with the module(s) it belongs to; Settings is always there
+  var PVPAGES = ['system', 'media', 'assistant', 'assistant', 'weather', 'markets', 'calendar|todos', 'clock', 'remote'];
+  var PERMS = [
+    ['view', 'View', 'See the stats and tiles'], ['media', 'Media', 'Play, pause and change the volume'], ['remote', 'Remote', 'Use the tablet as trackpad and keyboard'],
+    ['macros', 'Macros', 'Press your macro buttons'], ['assistant', 'Statsy', 'Ask Statsy, by voice or text'], ['admin', 'Admin', 'Change settings and pair screens']
+  ];
+  var STEPS = [['welcome', 'Welcome'], ['modules', 'Modules'], ['connect', 'Connect'], ['pair', 'Pair'], ['done', 'Done']];
+  var ALLOW = ['allow', 'Allow'];
+  // the Allow step: only on a Mac, only when Remote or Macros is on and macOS has not allowed it yet; it stays once opened
+  var allowNeed = false, allowOk = false, allowT = null;
+
+  /* ---------- API: /setup/api on the PC; a demo stand-in with ?mock=1 or when there is no API ---------- */
+  var api = { mock: false };
+  /* This PC's session token (from /setup/open: #s=<token>) is never a cookie, which every port on 127.0.0.1 gets:
+     it lives in sessionStorage (per origin, port included) and goes in X-Statspad-Session. sessionStorage may be
+     missing or throw (private mode): then it lives in memory until the page closes. Screens have none. */
+  var SKEY = 'statspad.session', sess = null;
+  function sessSave(v) {
+    sess = v || null;
+    try {
+      if (!window.sessionStorage) return;
+      if (sess) window.sessionStorage.setItem(SKEY, sess); else window.sessionStorage.removeItem(SKEY);
+    } catch (e) { /* memory only */ }
+  }
+  (function () {
+    try { sess = window.sessionStorage ? window.sessionStorage.getItem(SKEY) : null; } catch (e) { sess = null; }
+    var m = /^#s=([A-Za-z0-9_-]{16,64})(?:&go=([a-z]+))?$/.exec(location.hash || '');
+    if (!m) return;
+    sessSave(m[1]);
+    // the token leaves the address bar at once; #running / #pair stay for start()
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (m[2] ? '#' + m[2] : ''));
+    else location.hash = m[2] || '';
+  })();
+  function xhr(method, path, body, cb) {
+    var r = new XMLHttpRequest();
+    r.open(method, '/setup/api/' + path, true);
+    r.setRequestHeader('Accept', 'application/json');
+    if (method === 'POST') { r.setRequestHeader('Content-Type', 'application/json'); r.setRequestHeader('X-Statspad-Setup', '1'); } // CSRF rule
+    if (sess) r.setRequestHeader('X-Statspad-Session', sess);
+    r.timeout = 20000;
+    var done = false;
+    function fin(e, j) { if (!done) { done = true; cb(e, j); } }
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4) return;
+      var j = null;
+      try { j = JSON.parse(r.responseText); } catch (e) { j = null; }
+      if (r.status >= 200 && r.status < 300) { fin(null, j); return; }
+      if (r.status === 0) return; // timeout or network: ontimeout / onerror answer
+      // errors are {error: code, message: plain English}; the page shows the message
+      var m = (j && j.message) || (r.status === 429 ? 'Too many tries. Wait a minute, then try again.' : 'The PC answered ' + r.status + '.');
+      fin({ status: r.status, code: j && j.error, retry: j && j.retry, error: m }, j);
+    };
+    r.ontimeout = function () { fin({ status: 0, error: 'The PC took too long to answer.' }); };
+    r.onerror = function () { fin({ status: 0, error: 'Can’t reach the PC. Is Statspad still running?' }); };
+    r.send(body ? JSON.stringify(body) : null);
+  }
+  api.call = function (method, path, body, cb) {
+    if (api.mock) { mock(method, path, body, function (e, j) { setTimeout(function () { cb(e, j); }, 260); }); return; }
+    xhr(method, path, body, function (e, j) {
+      // Sessions end 30 minutes after sign-in (or on another address): go back to the code / sign-in gate.
+      if (e && e.status === 401) sessSave(null);   // spent or expired: never send it again
+      if (e && e.status === 401 && S && path !== 'state' && path !== 'unlock' && path !== 'signin') {
+        toast('Your setup session ended. Sign in again.');
+        S = null; barReady(false); boot(); return;
+      }
+      cb(e, j);
+    });
+  };
+
+  /* ---------- state ---------- */
+  var S = null, cur = 'welcome', started = false, visited = {}, pairInfo = null, pollT = null, expT = null, tipTab = 'ios';
+  var keyboard = false;
+  document.addEventListener('keydown', function (e) { if (e.keyCode === 9) { keyboard = true; document.body.className = document.body.className.replace(/\bkb\b/, '') + ' kb'; } }, true);
+  document.addEventListener('mousedown', function () { if (keyboard) { keyboard = false; document.body.className = document.body.className.replace(/\s*\bkb\b/, ''); } }, true);
+
+  /* ---------- theme ---------- */
+  var theme = qs.theme === 'light' || qs.theme === 'dark' ? qs.theme : store('statspad.setup.theme');
+  if (theme !== 'light' && theme !== 'dark') theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  function applyTheme() {
+    document.documentElement.className = theme === 'light' ? 'light' : '';
+    var b = $('theme');
+    b.innerHTML = svg(theme === 'light' ? 'moon' : 'sun');
+    b.setAttribute('aria-label', theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+  }
+  $('theme').onclick = function () { theme = theme === 'light' ? 'dark' : 'light'; store('statspad.setup.theme', theme); applyTheme(); };
+  applyTheme();
+
+  /* ---------- boot ---------- */
+  function boot() {
+    if (qs.mock === '1') { api.mock = true; }
+    api.call('GET', 'state', null, function (err, st) {
+      if (err && !api.mock && (err.status === 404 || err.status === 0)) { api.mock = true; document.body.className += ' isdemo'; return boot(); }
+      if (err) { toast(err.error); return; }
+      S = st;
+      if (S.needs_code) { showGate('code'); return; }
+      if (S.needs_signin) { signin(); return; }
+      start();
+    });
+  }
+  /* After setup: a paired screen with Admin opens setup with its own key (challenge + HMAC), no code. */
+  function signin() {
+    var key = store('deck.key'), sid = store('deck.sid');
+    if (!key || !sid) { showGate('nokey'); return; }
+    api.call('GET', 'challenge', null, function (err, c) {
+      if (err || !c || !/^[0-9a-f]{32}$/.test(c.n || '')) { showGate('nokey', err && err.error); return; }
+      api.call('POST', 'signin', { sid: sid, n: c.n, mac: hmac(key, 'setup|' + c.n) }, function (e2) {
+        if (e2) { showGate(e2.code === 'not_admin' ? 'notadmin' : 'nokey', e2.code === 'not_admin' ? '' : e2.error); return; }
+        api.call('GET', 'state', null, function (e3, st) { if (e3) { toast(e3.error); return; } S = st; start(); });
+      });
+    });
+  }
+  function start() {
+    document.body.className = document.body.className.replace(/\s*\bgated\b/, '');
+    buildSteps();
+    var h = (location.hash || '').replace('#', '').split('/');
+    // `statspad open` (the Start menu) found Statspad already running: no second copy started, say so
+    if (h[0] === 'running') { toast('Statspad is already running.'); h = ['']; }
+    var first = stepIndex(h[0]) >= 0 ? h[0] : (qs.step && stepIndex(qs.step) >= 0 ? qs.step : 'welcome');
+    go(first, false, h[1]);
+  }
+
+  /* ---------- tablet gate: the one-time setup code ---------- */
+  function showGate(kind, why) {
+    document.body.className += ' gated';
+    var inp = $('gcode');
+    if (kind !== 'code') {
+      // Setup is done: only the PC itself or a screen with Admin may change it.
+      // On the PC itself (an expired local session, a fresh browser after Finish) the way in is the app, never the
+      // dashboard's screen code. The server still decides: /app refuses anything not on this PC.
+      var onPC = /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/i.test(location.hostname);
+      $('gtitle').textContent = kind === 'notadmin' ? 'This screen can’t change setup' : 'Setup is done';
+      $('gintro').innerHTML = kind === 'notadmin'
+        ? 'It needs the Admin permission. Give it Admin in Statspad on the PC (Devices), then try again.'
+        : onPC
+          ? 'To change it, open Statspad from its tray icon or the Start menu.'
+          : 'To change it, open Statspad on the PC, or Settings on a screen that has the Admin permission.';
+      $('gfields').style.display = 'none';
+      $('gnamebox').style.display = 'none';
+      $('ggo').textContent = onPC ? 'Open Statspad' : 'Open the dashboard';
+      $('gform').onsubmit = function (e) { e.preventDefault(); location.href = onPC ? '/app' : '/'; };
+      if (why) gmsg(why, true);
+      return;
+    }
+    var nm = $('gname');
+    if (!nm.value) nm.value = deviceName();
+    inp.oninput = function () {
+      var d = inp.value.replace(/\D/g, '').slice(0, 6);
+      inp.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
+      if (inp.getAttribute('aria-invalid') === 'true') gmsg('');
+    };
+    $('gform').onsubmit = function (e) {
+      e.preventDefault();
+      var code = inp.value.replace(/\D/g, '');
+      if (code.length !== 6) { gmsg('The code has 6 digits.', true); inp.focus(); return; }
+      var name = nm.value.replace(/^\s+|\s+$/g, '') || deviceName();
+      $('ggo').disabled = true; gmsg('Checking…');
+      api.call('POST', 'unlock', { code: code, name: name }, function (err, r) {
+        $('ggo').disabled = false;
+        if (err) { gmsg(err.code === 'bad_code' ? 'That code doesn’t match. Check the PC and try again.' : err.error, true); inp.select(); return; }
+        // Unlocking pairs this tablet as the owner: keep its key exactly where the dashboard looks for it.
+        if (r && r.key && r.screen) { store('deck.key', r.key); store('deck.sid', r.screen.id); }
+        gmsg('');
+        api.call('GET', 'state', null, function (e2, st) { if (e2) { gmsg(e2.error, true); return; } S = st; start(); });
+      });
+    };
+    setTimeout(function () { inp.focus(); }, 50);
+  }
+  function gmsg(t, bad) {
+    var m = $('gmsg'); m.textContent = t; m.className = 'msg' + (bad ? ' bad' : '');
+    $('gcode').setAttribute('aria-invalid', bad && $('gfields').style.display !== 'none' ? 'true' : 'false');
+  }
+
+  /* ---------- step navigation ---------- */
+  function stepIndex(id) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i][0] === id) return i; return -1; }
+  function syncSteps() {
+    var want = allowNeed || cur === 'allow', has = STEPS[2] && STEPS[2][0] === 'allow';
+    if (want && !has) STEPS.splice(2, 0, ALLOW);
+    else if (!want && has) STEPS.splice(2, 1);
+    else return;
+    buildSteps();
+    markSteps();
+  }
+  // asks this PC (not macOS' request API) whether Accessibility is allowed; cb(ok or null)
+  function accAsk(cb) {
+    if (api.mock) { cb(null); return; }
+    api.call('GET', 'accessibility', null, function (err, d) {
+      if (err || !d || !d.mac) { cb(null); return; }
+      cb(d.ok === true);
+    });
+  }
+  function allowCheck(done) {
+    var on = S && S.host && S.host.os === 'macos' && (isOn('remote') || isOn('macros'));
+    if (!on) { allowNeed = false; syncSteps(); done(); return; }
+    accAsk(function (ok) { allowOk = ok === true; allowNeed = ok === false; syncSteps(); done(); });
+  }
+  function allowStop() { if (allowT) { clearInterval(allowT); allowT = null; } }
+  function allowPoll() {       // every 2 s, only while this step is showing and the tab is visible
+    allowStop();
+    if (cur !== 'allow' || document.hidden === true || allowOk) return;
+    allowT = setInterval(function () {
+      if (cur !== 'allow' || document.hidden === true) { allowStop(); return; }
+      accAsk(function (ok) { if (ok === true && cur === 'allow') { allowOk = true; allowStop(); renderAllow(); renderBar(); } });
+    }, 2000);
+  }
+  function renderAllow() {
+    var a = $('alive');
+    a.className = 'alive' + (allowOk ? ' ok' : '');
+    a.innerHTML = allowOk ? '<b>Allowed.</b> Remote and macros can control this Mac now.' : '<b>Waiting for you&hellip;</b> Checking every 2 seconds. Statspad notices by itself.';
+    $('allowfoot').style.display = allowOk ? 'none' : '';
+  }
+  function buildSteps() {
+    var h = '';
+    for (var i = 0; i < STEPS.length; i++) {
+      h += '<li><button type="button" class="flex center" data-step="' + STEPS[i][0] + '"><i class="num" id="si-' + STEPS[i][0] + '">' + (i + 1) + '</i><span>' + STEPS[i][1] + '</span></button></li>';
+    }
+    $('steps').innerHTML = h;
+    var bs = $('steps').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { go(this.getAttribute('data-step'), true); };
+  }
+  function markSteps() {
+    var bs = $('steps').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) {
+      var id = bs[i].getAttribute('data-step'), isCur = id === cur, done = visited[id] && !isCur;
+      bs[i].className = 'flex center' + (done ? ' done' : '');
+      if (isCur) bs[i].setAttribute('aria-current', 'step'); else bs[i].removeAttribute('aria-current');
+      $('si-' + id).innerHTML = done ? svg('tick') : String(i + 1);
+      bs[i].setAttribute('aria-label', STEPS[i][1] + (done ? ', visited' : ''));
+    }
+  }
+  function go(id, focus, section) {
+    var from = stepIndex(cur), to = stepIndex(id);
+    if (started) visited[cur] = true;
+    started = true;
+    if (cur === 'pair' && id !== 'pair') stopPair();
+    if (id !== 'allow') allowStop();
+    if (id === 'connect' && section) ccOpen = section; // a summary row opens its card
+    cur = id;
+    var secs = document.querySelectorAll('.step');
+    for (var i = 0; i < secs.length; i++) secs[i].className = 'step';
+    var el = $('s-' + id);
+    el.className = 'step cur' + (to < from ? ' back' : '');
+    document.body.className = document.body.className.replace(/\s*\bnoaside\b/, '') + (id !== 'modules' ? ' noaside' : ''); // the Home preview only where it changes: choosing modules
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + id + (section ? '/' + section : ''));
+    for (var k = 0; k < STEPS.length; k++) { var kk = $('s-' + STEPS[k][0]).querySelector('.kick'); if (kk) kk.textContent = 'Step ' + (k + 1) + ' of ' + STEPS.length; }
+    RENDER[id]();
+    renderPreview();
+    markSteps();
+    renderBar();
+    window.scrollTo(0, 0);
+    if (section) { var t = $('cc-' + section); if (t && t.scrollIntoView) setTimeout(function () { t.scrollIntoView(); }, 60); }
+    if (focus) $('h-' + id).focus();
+  }
+  function next() { var i = stepIndex(cur); if (i < STEPS.length - 1) go(STEPS[i + 1][0], true); }
+  function renderBar() {
+    var i = stepIndex(cur);
+    $('bar').className = cur === 'done' ? 'flex center hide' : 'flex center';
+    $('back').style.visibility = i > 0 ? 'visible' : 'hidden';
+    $('skip').style.display = cur === 'welcome' ? 'none' : '';
+    $('skip').textContent = cur === 'pair' ? 'Pair later' : 'Skip for now';
+    $('next').textContent = cur === 'welcome' ? 'Get started' : cur === 'pair' ? 'Finish' : 'Continue';
+    $('next').style.display = cur === 'allow' && !allowOk ? 'none' : '';
+    barReady(!!S);
+  }
+  // Until the setup state is there (and again while a sign-in starts over), the bar does nothing: a click would
+  // render a step with no state.
+  function barReady(on) { $('back').disabled = $('skip').disabled = $('next').disabled = !on; }
+  barReady(false);
+  $('back').onclick = function () { if (!S) return; var i = stepIndex(cur); if (i > 0) go(STEPS[i - 1][0], true); };
+  $('skip').onclick = function () { if (!S) return; if (cur === 'modules') allowCheck(next); else next(); };
+  $('next').onclick = function () { if (!S) return; if (SAVE[cur]) SAVE[cur](next); else next(); };
+
+  var RENDER = {}, SAVE = {};
+
+  /* ---------- 1. welcome ---------- */
+  RENDER.welcome = function () {
+    var n = $('pcname');
+    if (!n.value) n.value = S.host.name || S.host.hostname || '';
+    n.oninput = function () { renderPreview(); };
+    n.onkeydown = function (e) { if (e.keyCode === 13) $('next').onclick(); };
+    var os = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[S.host.os] || S.host.os;
+    $('hostline').innerHTML = svg('pc') + '<span class="grow">' + esc(os) + ' · ' + esc(S.host.hostname) + '</span><span class="num">' + esc(shortUrl(S.host.lan_url)) + '</span>';
+    /* outside 8790-8799 a screen that knew the old address can't find the PC on its own: say where it is */
+    var pn = $('portnote');
+    pn.hidden = !S.host.port_outside;
+    pn.innerHTML = S.host.port_outside ? '<b>Statspad is running at <span class="num">' + esc(shortUrl(S.host.lan_url)) +
+      '</span></b>. ' + (S.host.port_forced ? 'Its port was set on purpose (STATSPAD_PORT or --port), outside its usual ports (8790 to 8799).' : 'Its usual ports (8790 to 8799) were busy.') +
+      ' A screen that used this PC before won\'t find it by itself: when it shows the connection doctor, type this address there and tap Connect to this address.' : '';
+    renderCode();
+  };
+  /* The code lives 10 minutes and is replaced after 10 wrong guesses: keep the PC page showing the live one. */
+  var codeT = null;
+  function renderCode() {
+    clearTimeout(codeT);
+    var c = S.is_local && S.setup_code ? String(S.setup_code) : '';
+    var none = S.is_local && !c && !S.setup_done; // used, expired or guessed at too often: the PC asks for a new one
+    var lead = '<p class="sg">Rather do this on the tablet?</p><div class="sl"><div class="row flex center">';
+    if (none) {
+      $('tabletcode').innerHTML = lead + '<span class="grow" style="font-size:16px">No setup code right now.' +
+        '<small class="codeexp">A code works once, for 10 minutes. Make a new one, then enter it on the tablet at <b class="num">' + esc(shortUrl(S.host.lan_url)) + '</b>.</small></span>' +
+        '<button type="button" class="btn sm sec noshrink" id="newcode" style="margin-left:16px">New code</button></div></div>';
+      $('newcode').onclick = function () {
+        var b = this; b.disabled = true;
+        api.call('POST', 'code', {}, function (err, st) {
+          b.disabled = false;
+          if (err) { toast(err.error); return; }
+          if (st) { S.setup_code = st.setup_code; S.setup_code_expires_in = st.setup_code_expires_in; }
+          renderCode();
+          var sc = document.querySelector('#tabletcode .scode'); if (sc) { sc.setAttribute('tabindex', '-1'); sc.focus(); }
+        });
+      };
+      return;
+    }
+    $('tabletcode').innerHTML = c ? lead +
+      '<span class="grow" style="font-size:16px">Open <b class="num">' + esc(shortUrl(S.host.lan_url)) + '</b> on the tablet and enter this code. The tablet becomes the owner screen.' +
+      '<small class="codeexp">It works once, for 10 minutes.</small></span>' +
+      '<span class="scode num noshrink" style="margin-left:16px" aria-label="Setup code ' + esc(c.split('').join(' ')) + '">' + esc(c.slice(0, 3)) + '<span>' + esc(c.slice(3)) + '</span></span></div></div>' : '';
+    if (!c) return;
+    var wait = Math.min(60, Math.max(2, (+S.setup_code_expires_in || 60) + 1));
+    codeT = setTimeout(function () {
+      if (cur !== 'welcome') return;
+      api.call('GET', 'state', null, function (err, st) {
+        if (err || !st || cur !== 'welcome') { if (!err) return; codeT = setTimeout(renderCode, 30000); return; }
+        S.setup_code = st.setup_code; S.setup_code_expires_in = st.setup_code_expires_in; S.setup_done = st.setup_done;
+        renderCode();
+      });
+    }, wait * 1000);
+  }
+  SAVE.welcome = function (done) {
+    var name = $('pcname').value.replace(/^\s+|\s+$/g, '');
+    if (!name || name === S.host.name) { done(); return; }
+    save({ name: name }, 'Name saved', done);
+  };
+
+  /* ---------- 2. modules ---------- */
+  RENDER.modules = function () {
+    var h = '';
+    for (var i = 0; i < S.modules.length; i++) {
+      var m = S.modules[i], look = lookOf(m), ok = m.supported !== false, on = ok && m.on;
+      h += '<div class="mc"><button type="button" class="mt" data-id="' + esc(m.id) + '" aria-pressed="' + on + '"' + (ok ? '' : ' aria-disabled="true"') +
+        ' aria-describedby="md-' + esc(m.id) + '">' +
+        '<span class="g" id="mg-' + esc(m.id) + '" style="background:' + look[2] + '">' + svg(look[1]) + '</span>' +
+        '<span class="ck">' + svg('tick') + '</span>' +
+        '<span class="tx"><span class="n">' + esc(look[0]) + (m.id === 'markets' ? '<span class="tag">Optional</span>' : '') + '</span>' +
+        '<span class="d" id="md-' + esc(m.id) + '">' + esc(ok ? (m.desc || look[3]) : (m.reason || 'Not available on this PC')) + '</span></span></button></div>';
+    }
+    $('mods').innerHTML = h;
+    var bs = $('mods').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = toggleModule;
+    countMods();
+  };
+  function modById(id) { for (var i = 0; i < S.modules.length; i++) if (S.modules[i].id === id) return S.modules[i]; return null; }
+  function toggleModule() {
+    if (this.getAttribute('aria-disabled') === 'true') { toast($('md-' + this.getAttribute('data-id')).textContent); return; }
+    var m = modById(this.getAttribute('data-id')); m.on = !m.on;
+    this.setAttribute('aria-pressed', m.on ? 'true' : 'false');
+    popId = m.on ? m.id : null;
+    countMods(); renderPreview();
+  }
+  function countMods() {
+    var n = 0, t = 0;
+    for (var i = 0; i < S.modules.length; i++) if (S.modules[i].supported !== false) { t++; if (S.modules[i].on) n++; }
+    $('modcount').textContent = n + ' of ' + t + ' on' + (n === 0 ? '. Home will be empty until you turn some on.' : '');
+  }
+  SAVE.modules = function (done) {
+    var o = {};
+    for (var i = 0; i < S.modules.length; i++) o[S.modules[i].id] = !!S.modules[i].on;
+    save({ modules: o }, null, function (err) {
+      if (err) { if (done) done(err); return; }
+      allowCheck(function () { done(); });
+    });
+  };
+
+  /* ---------- 2b. allow control (macOS) ---------- */
+  RENDER.allow = function () {
+    renderAllow();
+    $('allowopen').onclick = function () {
+      api.call('POST', 'accessibility/open', { pane: 'accessibility' }, function (err) { if (err) toast(err.message || err.error); });
+    };
+    allowPoll();
+  };
+  SAVE.allow = function (done) { done(); };
+
+  /* ---------- 3. connect ---------- */
+  function isOn(id) { var m = modById(id); return !!(m && m.on && m.supported !== false); }
+  // A card: the header is a disclosure button (title + status), the body opens below it. One card is open at a time.
+  function card(id, title, status, ok, body) {
+    var look = MOD[id];
+    return '<section class="sl cc" id="cc-' + id + '" aria-labelledby="ctn-' + id + '"><h2 id="ct-' + id + '">' +
+      '<button type="button" class="cct" data-cc="' + id + '" aria-expanded="false" aria-controls="ccb-' + id + '"><span class="flex center">' +
+      '<span class="pgi noshrink" style="background:' + look[2] + '">' + svg(look[1]) + '</span>' +
+      '<span class="grow" id="ctn-' + id + '">' + esc(title) + '</span><span class="st' + (ok ? ' ok' : '') + '" id="cs-' + id + '">' + esc(status) + '</span>' +
+      '<span class="chv noshrink">' + svg('chev') + '</span></span></button></h2>' +
+      '<div class="ccb" id="ccb-' + id + '" hidden>' + body + '</div></section>';
+  }
+  // ccOpen: the open card's id; null until chosen (then the first card that still needs something), '' = all closed.
+  var ccOpen = null;
+  function ccShow(id) {
+    ccOpen = id;
+    var hs = $('connect').querySelectorAll('.cct');
+    for (var i = 0; i < hs.length; i++) {
+      var k = hs[i].getAttribute('data-cc'), open = k === id;
+      hs[i].setAttribute('aria-expanded', String(open));
+      $('ccb-' + k).hidden = !open;
+    }
+  }
+  function ccPick() {
+    if (ccOpen === '' || (ccOpen && $('ccb-' + ccOpen))) return ccOpen;
+    var hs = $('connect').querySelectorAll('.cct'), first = '';
+    for (var i = 0; i < hs.length; i++) {
+      var k = hs[i].getAttribute('data-cc');
+      if (!first) first = k;
+      if ($('cs-' + k).className.indexOf('ok') < 0) return k;
+    }
+    return first;
+  }
+  function offCard(id, title) {
+    return '<section class="sl cc" id="cc-' + id + '"><div class="offcard flex center"><span class="grow">' + esc(title) + ' is off.</span>' +
+      '<button type="button" class="tbtn" data-on="' + id + '">Turn on</button></div></section>';
+  }
+  RENDER.connect = function () {
+    var h = '';
+    var w = S.weather || {};
+    // Device location only where the browser allows it: the PC's own localhost page (a secure context).
+    var canLocate = !!navigator.geolocation && S.is_local && window.isSecureContext !== false;
+    h += isOn('weather') ? card('weather', 'Weather', wName(w), w.source === 'device' || w.source === 'search',
+      '<p class="msg" style="margin-top:0" id="wnow">' + weatherLine(w) + '</p>' +
+      (canLocate ? '<div class="line"><button type="button" class="btn sm sec" id="wloc">' + svg('locate') + 'Use my location</button></div>' : '') +
+      '<div class="line"><label class="sr" for="wq">Search a city</label><input class="fld" id="wq" type="search" placeholder="' + (canLocate ? 'Or search a city' : 'Search a city') + '" autocomplete="off" autocorrect="off" spellcheck="false"></div>' +
+      '<div class="res" id="wres" role="list" hidden></div>') : offCard('weather', 'Weather');
+
+    var cal = S.calendar || {};
+    h += isOn('calendar') ? card('calendar', 'Calendar', cal.set ? 'Linked' : 'Not linked', cal.set, calBody(cal)) : offCard('calendar', 'Calendar');
+
+    h += isOn('assistant') ? card('assistant', 'Statsy', providerLabel(), S.assistant && S.assistant.provider !== 'none', aiBody()) : offCard('assistant', 'Statsy');
+
+    h += isOn('macros') ? card('macros', 'Macros', macroCount(), (S.macros || []).length > 0, macroBody()) : offCard('macros', 'Macros');
+    // Advanced and off by default: a card only once it's on, no "is off" row.
+    if (isOn('mcp')) h += card('mcp', 'AI clients', mcpScreen() ? 'Paired' : 'Not paired', !!mcpScreen(), mcpBody());
+    if (isOn('updates')) h += card('updates', 'Updates', updStatus(), !!(S.updates && S.updates.checked && !S.updates.available && !S.updates.error && S.updates.note_kind !== 'offline'), updBody());
+    $('connect').innerHTML = h;
+
+    var rest = [];
+    var hasCard = { weather: 1, calendar: 1, assistant: 1, macros: 1, mcp: 1, updates: 1 };
+    for (var i = 0; i < S.modules.length; i++) { var mm = S.modules[i]; if (!hasCard[mm.id] && isOn(mm.id)) rest.push(lookOf(mm)[0]); }
+    $('needsnothing').textContent = rest.length ? listJoin(rest) + (rest.length === 1 ? ' needs' : ' need') + ' nothing here.' : '';
+    ccShow(ccPick());
+    wireConnect();
+  };
+  function wName(w) { return w.source === 'device' ? 'Current location' : w.name || 'New York'; }
+  function weatherLine(w) {
+    if (w.source === 'device') return 'Using <b>this PC’s location</b>. Screens show it as “Current location”.';
+    if (w.source === 'search') {
+      // region may already start with the name ("Berlin, Germany" for Berlin): don't say it twice
+      var rg = String(w.region || ''), nm = String(w.name || '');
+      if (rg.indexOf(nm + ', ') === 0) rg = rg.slice(nm.length + 2); else if (rg === nm) rg = '';
+      return 'Showing weather for <b>' + esc(nm) + '</b>' + (rg ? ', ' + esc(rg) : '') + '.';
+    }
+    return 'Showing <b>' + esc(wName(w)) + '</b> until you pick a place.'; // the same place the card's header names
+  }
+  // No working keychain on the PC: secrets can't be stored, so say so before anyone pastes one.
+  function noKeychain(what) {
+    return S.keychain === false ? '<p class="msg bad" style="margin:0 0 10px">This PC has no working keychain, so Statspad can’t store ' + what +
+      ' safely. Set up the system keychain, then reload this page.</p>' : '';
+  }
+  function calBody(cal) {
+    if (!cal.set && S.keychain === false) return noKeychain('a calendar link');
+    if (cal.set) return '<div class="flex center wrapf"><p class="grow msg ok" style="margin:0">A calendar is linked. The link is kept on this PC and isn’t shown again.</p>' +
+      '<button type="button" class="tbtn" id="calrep">Replace</button><button type="button" class="tbtn red" id="calrm">Remove</button></div>';
+    return '<div class="line flex center"><label class="sr" for="calurl">Calendar link (ICS)</label>' +
+      '<input class="fld grow" id="calurl" type="password" placeholder="Paste a calendar link (.ics)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
+      '<button type="button" class="btn sm sec noshrink" id="calchk">Check</button></div>' +
+      '<p class="msg" id="calmsg" aria-live="polite"></p>' +
+      '<p class="sfoot" style="margin:4px 0 0">Google Calendar: Settings, your calendar, <b>Secret address in iCal format</b>. iCloud: share the calendar as Public, then copy the link.</p>';
+  }
+  function providerLabel() {
+    var a = S.assistant || {};
+    var l = { ollama: 'Ollama', openai: 'OpenAI', anthropic: 'Anthropic', cli: 'Installed CLI', none: 'Not set' }[a.provider] || 'Not set';
+    var md = a.provider === 'ollama' ? a.model : (a.provider === 'openai' || a.provider === 'anthropic') ? (a.model || DEFMODEL[a.provider]) : '';
+    return md ? l + ' · ' + md : l;
+  }
+  // "" saves as the provider's default model; the server checks names against the same pattern.
+  var DEFMODEL = { openai: 'gpt-5-mini', anthropic: 'claude-haiku-5-5' }, MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/;
+  function modelOf(p) { var a = S.assistant || {}; return a.provider === p ? a.model || '' : ''; }
+  function aiBody() {
+    var a = S.assistant || {}, d = a.detected || {}, ol = d.ollama || {}, clis = d.cli || [], cli = null;
+    for (var i = 0; i < clis.length; i++) if (clis[i].found) { cli = clis[i]; break; }
+    var keyOn = a.provider === 'openai' || a.provider === 'anthropic';
+    function opt(val, title, sub, subOk, avail) {
+      var checked = (val === 'key' ? keyOn : a.provider === val);
+      return '<label class="opt' + (avail ? '' : ' na') + '"><input type="radio" name="aip" value="' + val + '"' + (checked ? ' checked' : '') + (avail ? '' : ' disabled') + '>' +
+        '<span class="rd" aria-hidden="true"></span><span class="t">' + title + '</span><span class="s' + (subOk ? ' ok' : '') + '">' + sub + '</span></label>';
+    }
+    var models = ol.models || [], kset = a.key_set || {}, kprov = a.provider === 'anthropic' ? 'anthropic' : 'openai';
+    var mh = '';
+    if (ol.found && models.length > 1) {
+      mh = '<div class="keybox" id="olbox"' + (a.provider === 'ollama' ? '' : ' hidden') + '><div class="seg flex" role="radiogroup" aria-label="Ollama model" id="olm">';
+      for (var mi = 0; mi < models.length && mi < 4; mi++) mh += '<button type="button" role="radio" data-v="' + esc(models[mi]) + '" aria-checked="' + ((a.model || models[0]) === models[mi]) + '">' + esc(models[mi]) + '</button>';
+      mh += '</div></div>';
+    }
+    var nokc = S.keychain === false;
+    return '<div role="radiogroup" aria-labelledby="ctn-assistant" style="margin:0 -16px">' +
+      opt('cli', 'A CLI on this PC', cli ? 'Found · ' + esc(cli.name) + '. Uses its own sign-in.' : 'None found (Claude Code, Codex, Gemini CLI)', !!cli, !!cli) +
+      opt('ollama', 'Ollama on this PC', ol.found ? (models.length ? 'Found · runs on this PC, no account.' : 'Found, but no model yet. Run: ollama pull llama3.2') : 'Not found. Free and local: ollama.com', ol.found && models.length, ol.found && models.length) + mh +
+      opt('key', 'Your own API key', nokc ? 'Needs a working keychain on this PC.' : 'OpenAI or Anthropic. You pay them directly.', false, !nokc || keyOn) +
+      '<div class="keybox" id="keybox"' + (keyOn && !nokc ? '' : ' hidden') + '>' +
+        '<div class="seg flex" role="radiogroup" aria-label="Provider" id="kprov">' +
+          '<button type="button" role="radio" data-v="openai" aria-checked="' + (kprov === 'openai') + '">OpenAI</button>' +
+          '<button type="button" role="radio" data-v="anthropic" aria-checked="' + (kprov === 'anthropic') + '">Anthropic</button></div>' +
+        '<div class="line flex center"><label class="sr" for="akey">API key</label><input class="fld grow" id="akey" type="password" placeholder="' + keyHint(kset[kprov]) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
+        '<button type="button" class="btn sm noshrink" id="akeysave">Save key</button></div>' +
+        '<div class="line flex center"><label class="mlbl noshrink" for="amodel">Model</label><input class="fld grow" id="amodel" type="text" value="' + esc(modelOf(kprov)) + '" placeholder="Default: ' + DEFMODEL[kprov] + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="100"></div>' +
+        '<p class="msg" id="akmsg" aria-live="polite"></p></div>' +
+      opt('none', 'Not now', 'Statsy stays off until you pick one.', false, true) +
+      '</div>';
+  }
+  // The AI client's key comes from the CLI on the PC (never shown in a page), so this card only tells how.
+  function mcpBody() {
+    var on = mcpScreen(), where = S.is_local ? 'In a terminal on this PC' : 'In a terminal on the PC';
+    return '<p class="msg" style="margin-top:0">' + (on
+        ? 'An AI app on this PC can read stats and to-dos' + ((on.perms || []).indexOf('macros') >= 0 ? ' and press your macros' : '') + '. Change or remove it in the Pair step. To pair again:'
+        : where + ', pair the AI app once. Then add Statspad to the app (Claude Desktop, Claude Code, Cursor) as an MCP server.') + '</p>' +
+      '<span class="cmd">statspad mcp pair</span><p class="sfoot" style="margin:4px 0 0">Stats, now playing and to-dos only.</p>' +
+      '<span class="cmd">statspad mcp pair macros</span><p class="sfoot" style="margin:4px 0 0">Also lets it press your macro buttons.</p>' +
+      '<p class="sfoot" style="margin:10px 0 0">The app config for each client is in <b>docs/mcp.md</b>.</p>';
+  }
+  // Updates (statspad/updates.py): what the tray app's last check found, Check now, Install (installed copies only),
+  // and the tray app's own "Check for updates automatically" switch, shown and changed through the server (only
+  // while the tray answers: it keeps the switch).
+  function updStatus() {
+    var u = S.updates || {};
+    if (u.busy) return u.busy === 'checking' ? 'Checking…' : u.busy === 'downloading' ? 'Downloading…' : 'Installing…';
+    if (u.available) return 'Update available';
+    if (u.error) return 'Check failed';
+    if (u.note_kind === 'offline') return 'Offline';
+    if (u.note_kind === 'none') return 'No update found';
+    return u.checked ? 'Up to date' : 'Not checked yet';
+  }
+  function updBody() {
+    var u = S.updates || {}, h = '<p class="msg" style="margin-top:0" id="updmsg" aria-live="polite">This is Statspad <b class="num">' + esc(u.current || '') + '</b>. ';
+    if (u.available) h += 'Statspad <b class="num">' + esc(u.available) + '</b> is out' + (u.notes ? ' (<a href="' + esc(u.notes) + '" target="_blank" rel="noopener noreferrer">what’s new</a>)' : '') + '. ' +
+      (u.can_install ? 'Installing restarts Statspad; settings and paired screens stay.' : u.installed === false ? 'This copy runs from source: update it with git pull and uv sync.' : 'Download it from the release page.');
+    else if (u.error) h += 'The last check failed: ' + esc(u.error) + '.';
+    else if (u.note) h += esc(u.note);
+    else if (u.checked) h += 'It’s the newest. Checked ' + esc(new Date(u.checked * 1000).toLocaleString('en-US')) + '.';
+    else h += 'The first check runs two minutes after Statspad starts.';
+    h += '</p><div class="flex center wrapf"><button type="button" class="btn sm sec" id="updchk"' + (u.busy ? ' disabled' : '') + '>Check now</button>';
+    if (u.available && u.can_install) h += '<button type="button" class="btn sm" id="updgo" style="margin-left:8px"' + (u.busy ? ' disabled' : '') + '>Install ' + esc(u.available) + '</button>';
+    h += '</div>';
+    if (u.installed !== false && typeof u.auto === 'boolean') h += '<label class="flex center" style="margin-top:12px"><input type="checkbox" id="updauto" style="margin-right:8px"' + (u.auto ? ' checked' : '') + '>' +
+      '<span>Check for updates automatically</span></label>';
+    return h + '<p class="sfoot" style="margin:8px 0 0">A check asks GitHub for the latest release of Statspad and sends nothing about this PC. Every update is signed; Statspad refuses one that isn’t.</p>';
+  }
+  function updCall(op) {
+    var b = op === 'check' ? $('updchk') : $('updgo');
+    if (b) b.disabled = true;
+    if (op === 'install') msg($('updmsg'), 'Downloading and checking the update…');
+    api.call('POST', 'update', { op: op }, function (err, st) {
+      if (err) { toast(err.error); updPoll(); return; }
+      if (st && st.updates) S.updates = st.updates;
+      if (cur === 'connect') RENDER.connect();
+      if (S.updates && S.updates.busy) updPoll();
+    });
+  }
+  // While a download runs (or after an error), follow the state until it settles. Once the installer starts,
+  // Statspad stops: the page then says so instead of an error.
+  var updT = null;
+  function updPoll() {
+    clearTimeout(updT);
+    updT = setTimeout(function () {
+      api.call('GET', 'state', null, function (err, st) {
+        if (err) { if (S.updates && S.updates.busy === 'installing') msg($('updmsg') || $('toast'), 'Statspad is restarting with the update. Reload this page in a minute.'); return; }
+        if (!st || !st.updates) return;
+        var was = S.updates && S.updates.busy;
+        S.updates = st.updates;
+        if (cur === 'connect') RENDER.connect();
+        if (st.updates.busy) updPoll();
+        else if (was && st.updates.error) toast(st.updates.error);
+      });
+    }, 2000);
+  }
+  function keyHint(set) { return set ? 'Key saved. Paste a new one to replace it' : 'Paste your API key'; }
+  function macroCount() { var n = (S.macros || []).length; return n ? n + ' button' + (n > 1 ? 's' : '') : 'None yet'; }
+  function macroBody() {
+    var h = '<p class="msg" style="margin:0 0 8px">Pick a few to start. You can add your own commands in Settings.</p><div class="chips flex wrapf" role="group" aria-label="Macro templates">';
+    var t = S.macro_templates || [];
+    for (var i = 0; i < t.length; i++) {
+      var on = (S.macros || []).indexOf(t[i].id) >= 0;
+      h += '<button type="button" class="chip flex center" data-id="' + esc(t[i].id) + '" aria-pressed="' + on + '">' + svg(t[i].icon) + esc(t[i].name) + '</button>';
+    }
+    return h + '</div>';
+  }
+  function wireConnect() {
+    var ons = $('connect').querySelectorAll('[data-on]');
+    for (var i = 0; i < ons.length; i++) ons[i].onclick = function () { var m = modById(this.getAttribute('data-on')); m.on = true; popId = m.id; ccOpen = m.id; RENDER.connect(); renderPreview(); var o = {}; o[m.id] = true; save({ modules: o }); };
+    // card headers: open this one and close the rest, or close it; keep the header on screen when one above folds
+    var hs = $('connect').querySelectorAll('.cct');
+    for (var h = 0; h < hs.length; h++) hs[h].onclick = function () {
+      ccShow(this.getAttribute('aria-expanded') === 'true' ? '' : this.getAttribute('data-cc'));
+      if (this.getBoundingClientRect().top < 0 && this.scrollIntoView) this.scrollIntoView();
+    };
+    // updates
+    if ($('updchk')) $('updchk').onclick = function () { updCall('check'); };
+    if ($('updgo')) $('updgo').onclick = function () { updCall('install'); };
+    if ($('updauto')) $('updauto').onchange = function () {
+      var box = this, want = box.checked;
+      box.disabled = true;
+      api.call('POST', 'update', { op: 'auto', auto: want }, function (err, st) {
+        box.disabled = false;
+        if (err) { box.checked = !want; toast(err.error); return; }
+        if (st && st.updates) S.updates = st.updates;
+        toast(want ? 'Statspad checks for updates by itself' : 'Statspad checks only when you ask');
+      });
+    };
+    // weather
+    if ($('wloc')) $('wloc').onclick = function () {
+      var b = this; b.disabled = true; $('wnow').textContent = 'Asking for your location…';
+      navigator.geolocation.getCurrentPosition(function (p) {
+        b.disabled = false;
+        var lat = Math.round(p.coords.latitude * 100) / 100, lon = Math.round(p.coords.longitude * 100) / 100; // ~1 km is plenty for weather
+        setWeather({ weather: { lat: lat, lon: lon, source: 'device' } });
+      }, function () { b.disabled = false; $('wnow').innerHTML = 'Location is blocked in this browser. Search a city instead.'; }, { timeout: 10000, maximumAge: 600000 });
+    };
+    var wq = $('wq'), wt = null;
+    if (wq) wq.oninput = function () {
+      clearTimeout(wt);
+      var q = wq.value.replace(/^\s+|\s+$/g, '');
+      if (q.length < 2) { $('wres').hidden = true; return; }
+      wt = setTimeout(function () {
+        api.call('GET', 'weather/search?q=' + encodeURIComponent(q), null, function (err, list) {
+          var box = $('wres');
+          if (err || !list || !list.length) { box.innerHTML = '<p class="msg" style="padding:0 14px 12px">' + (err ? esc(err.error) : 'No place by that name.') + '</p>'; box.hidden = false; return; }
+          var h = '';
+          for (var i = 0; i < list.length && i < 6; i++) h += '<button type="button" role="listitem" data-i="' + i + '">' + esc(list[i].name) + '<span>' + esc(list[i].region || list[i].country || '') + '</span></button>';
+          box.innerHTML = h; box.hidden = false;
+          var bs = box.getElementsByTagName('button');
+          for (var j = 0; j < bs.length; j++) bs[j].onclick = function () {
+            var c = list[+this.getAttribute('data-i')];
+            setWeather({ weather: { lat: c.lat, lon: c.lon, name: c.name, region: c.region || c.country || '' } });
+            wq.value = ''; box.hidden = true;
+          };
+        });
+      }, 250);
+    };
+    // calendar
+    if ($('calchk')) $('calchk').onclick = function () {
+      var u = $('calurl').value.replace(/^\s+|\s+$/g, ''), m = $('calmsg'), b = this;
+      if (!/^(https|webcal):\/\/\S+$/i.test(u)) { msg(m, 'That doesn’t look like a calendar link. It starts with https:// or webcal://.', 'bad'); return; }
+      b.disabled = true; msg(m, 'Checking the link…');
+      api.call('POST', 'calendar/validate', { url: u }, function (err, r) {
+        b.disabled = false;
+        if (err || !r || !r.ok) { msg(m, (r && r.message) || (err && err.error) || 'The link didn’t work.', 'bad'); return; }
+        save({ calendar_url: u }, null, function (e2) {
+          if (e2) { msg(m, e2.error, 'bad'); return; }
+          $('calurl').value = '';
+          S.calendar = { set: true };
+          $('ccb-calendar').innerHTML = calBody(S.calendar);
+          status('calendar', 'Linked', true); wireConnect();
+          toast('Calendar linked · ' + r.events + ' upcoming event' + (r.events === 1 ? '' : 's'));
+        });
+      });
+    };
+    if ($('calurl')) $('calurl').onkeydown = function (e) { if (e.keyCode === 13) $('calchk').onclick(); };
+    if ($('calrep')) $('calrep').onclick = function () { S.calendar = { set: false, replacing: true }; $('ccb-calendar').innerHTML = calBody(S.calendar); wireConnect(); $('calurl').focus(); };
+    if ($('calrm')) $('calrm').onclick = function () {
+      save({ calendar_url: null }, 'Calendar link removed', function () { S.calendar = { set: false }; $('ccb-calendar').innerHTML = calBody(S.calendar); status('calendar', 'Not linked', false); wireConnect(); });
+    };
+    // assistant
+    var rs = $('connect').querySelectorAll('input[name="aip"]');
+    for (var r = 0; r < rs.length; r++) rs[r].onchange = function () {
+      var v = this.value;
+      $('keybox').hidden = v !== 'key';
+      if ($('olbox')) $('olbox').hidden = v !== 'ollama';
+      if (v === 'key') {
+        // a key saved earlier for this provider: switch to it without pasting again
+        var p0 = segValue(kp);
+        if ((S.assistant.key_set || {})[p0]) save({ assistant: { provider: p0 } }, null, function (err) { if (!err) status('assistant', providerLabel(), true); });
+        $('akey').focus(); return;
+      }
+      var cli = null, cl = (S.assistant.detected || {}).cli || [];
+      for (var i = 0; i < cl.length; i++) if (cl[i].found) { cli = cl[i]; break; }
+      var body = { assistant: { provider: v } };
+      if (v === 'cli' && cli) body.assistant.cli = cli.id;
+      if (v === 'ollama') body.assistant.model = $('olm') ? segValue($('olm')) : ((S.assistant.detected.ollama || {}).models || [''])[0];
+      save(body, null, function (err) { if (!err) status('assistant', providerLabel(), v !== 'none'); });
+    };
+    var kp = $('kprov');
+    if (kp) segWire(kp, function (p) {
+      $('akey').placeholder = keyHint((S.assistant.key_set || {})[p]); msg($('akmsg'), '');
+      $('amodel').value = modelOf(p); $('amodel').placeholder = 'Default: ' + DEFMODEL[p];
+    });
+    function modelVal() {
+      var v = $('amodel').value.replace(/^\s+|\s+$/g, '');
+      if (v && !MODEL_RE.test(v)) { msg($('akmsg'), 'That isn’t a model name. Leave it empty for the default.', 'bad'); $('amodel').focus(); return null; }
+      return v;
+    }
+    // A model change saves on its own once that provider has a key; before that it goes in with the key.
+    if ($('amodel')) $('amodel').onchange = function () {
+      var prov = segValue(kp), v = modelVal();
+      if (v === null || !(S.assistant.key_set || {})[prov]) return;
+      save({ assistant: { provider: prov, model: v } }, null, function (err) {
+        if (err) { msg($('akmsg'), err.error, 'bad'); return; }
+        msg($('akmsg'), v ? 'Statsy uses ' + v + '.' : 'Statsy uses the default model, ' + DEFMODEL[prov] + '.', 'ok');
+        status('assistant', providerLabel(), true);
+      });
+    };
+    if ($('olm')) segWire($('olm'), function (mdl) { save({ assistant: { provider: 'ollama', model: mdl } }, null, function (err) { if (!err) status('assistant', providerLabel(), true); }); });
+    if ($('akeysave')) $('akeysave').onclick = function () {
+      var k = $('akey').value.replace(/\s+/g, ''), m = $('akmsg'), prov = segValue(kp);
+      if (k.length < 20) { msg(m, 'That key looks too short. Copy the whole key.', 'bad'); return; }
+      var mdl = modelVal(); if (mdl === null) return;
+      this.disabled = true; var b = this;
+      save({ assistant: { provider: prov, key: k, model: mdl } }, null, function (err) {
+        b.disabled = false; $('akey').value = '';
+        if (err) { msg(m, err.error, 'bad'); return; }
+        $('akey').placeholder = keyHint(true);
+        msg(m, 'Saved in this PC’s keychain.', 'ok'); status('assistant', providerLabel(), true);
+      });
+    };
+    if ($('akey')) $('akey').onkeydown = function (e) { if (e.keyCode === 13) $('akeysave').onclick(); };
+    // macros
+    var chips = $('connect').querySelectorAll('.chip');
+    for (var c = 0; c < chips.length; c++) chips[c].onclick = function () {
+      var id = this.getAttribute('data-id'), list = S.macros || [], at = list.indexOf(id);
+      if (at >= 0) list.splice(at, 1); else list.push(id);
+      S.macros = list; this.setAttribute('aria-pressed', at < 0 ? 'true' : 'false');
+      status('macros', macroCount(), list.length > 0);
+      save({ macros: list });
+    };
+  }
+  function setWeather(body) {
+    save(body, null, function (err) {
+      if (err) return;
+      var w = S.weather || {}; $('wnow').innerHTML = weatherLine(w); status('weather', wName(w), true); renderPreview();
+    });
+  }
+  function status(id, t, ok) { var e = $('cs-' + id); if (e) { e.textContent = t; e.className = 'st' + (ok ? ' ok' : ''); } }
+
+  /* ---------- 4. pair ---------- */
+  RENDER.pair = function () {
+    $('pairlede').textContent = S.is_local
+      ? 'On the tablet, scan the code or open the address in Safari or Chrome. Then approve it here.'
+      : 'Want a second screen? On it, scan the code or open the address. Then approve it here.';
+    renderScreens(); renderTips();
+    if (document.hidden === true) return;       // shown again later (visibilitychange)
+    pairOn = true;
+    if (pairInfo && pairInfo.until > now()) showCode();   // keeps the QR while it rejoins (same offer: no redraw)
+    newOffer(false);                            // only pair/start joins a view; polls just keep it
+  };
+  // One offer = a one-time link (the QR) and a 6-digit code (typed, for screens with no camera). Using either ends
+  // both. This step is one pairing view (pairing.new_code): it shows the offer the app and the CLI show too. When the
+  // server's offer isn't the one shown (used, "New link" elsewhere, run out) it moves to the live one, or a new one if
+  // none is live (fresh false); "New link" asks for a new one (fresh true). It leaves when the step closes.
+  var making = false, pairOn = false, pairView = 'setup-' + Math.random().toString(36).slice(2, 12);
+  function newOffer(fresh) {
+    if (making || !pairOn) return;
+    making = true;
+    if (fresh === true || !pairInfo) { $('code').textContent = ''; $('pairurl').textContent = ''; $('qr').innerHTML = ''; }
+    api.call('POST', 'pair/start', { view: pairView, fresh: fresh === true }, function (err, r) {
+      making = false;
+      if (!pairOn) { leavePair(false); return; } // the step closed while it was asked for
+      if (err) { $('waittxt').textContent = err.error; return; }
+      var same = pairInfo && pairInfo.offer === r.offer;
+      pairInfo = { code: r.code, qr: r.qr_rows, short: r.short || String(r.address || '').replace(/^https?:\/\//, '').replace(/\/$/, ''),
+        until: now() + r.expires_in * 1000, click: r.approve === true || r.first === true, first: r.first === true, offer: r.offer };
+      showAsk(r.ask_first);
+      if (cur === 'pair') { if (!same || !$('qr').firstChild) showCode(); else tickExp(); poll(); }
+    });
+  }
+  function leavePair(closing) {
+    if (api.mock) return;
+    var body = { view: pairView };
+    if (closing && window.fetch) {               // the page is going away: keepalive still sends it
+      var hd = { 'Content-Type': 'application/json', 'X-Statspad-Setup': '1' };
+      if (sess) hd['X-Statspad-Session'] = sess;
+      try { window.fetch('/setup/api/pair/stop', { method: 'POST', headers: hd, body: JSON.stringify(body), keepalive: true, credentials: 'same-origin' }); return; } catch (e) { /* below */ }
+    }
+    api.call('POST', 'pair/stop', body, function () {});
+  }
+  if (document.addEventListener) document.addEventListener('visibilitychange', function () {
+    if (document.hidden === true) { stopPair(); allowStop(); }
+    else if (cur === 'pair' && S && !pairOn) RENDER.pair();
+    else if (cur === 'allow' && S) allowPoll();
+  });
+  window.addEventListener('pagehide', function () { stopPair(true); });
+  $('pairnew').onclick = function () { newOffer(true); };
+  $('paircopy').onclick = function () {
+    var b = this, t = $('pairurl').textContent;
+    function done(ok) {
+      if (!ok) {                                // last resort: select the address for a manual copy
+        try { var rg = document.createRange(); rg.selectNodeContents($('pairurl')); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); } catch (e) { /* old engines */ }
+      }
+      b.textContent = ok ? 'Copied' : 'Selected';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1800);
+    }
+    function legacy() {
+      var ta = document.createElement('textarea'), ok = false;
+      ta.value = t; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true');
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ta.setSelectionRange(0, t.length); } catch (e) { /* old engines */ }
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta); b.focus();
+      done(ok);
+    }
+    if (!t) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, legacy);
+    else legacy();
+  };
+  var askOn = false;
+  function showAsk(on) {
+    if (typeof on !== 'boolean') return;
+    askOn = on;
+    $('askfirst').setAttribute('aria-checked', on ? 'true' : 'false');
+    $('asknote').textContent = on ? 'On: every new device waits for your Approve here.'
+      : 'Off: a device that scans the code joins with View and Media only, and shows up here.';
+    var click = on || (pairInfo && pairInfo.click);
+    $('pairhow').textContent = click ? 'Scan it with the tablet’s camera, then approve it here.' : 'Scan it with the tablet’s camera. It pairs by itself.';
+    $('pairlede').textContent = S && !S.is_local
+      ? 'Want a second screen? On it, scan the code. Then approve it here.'
+      : click ? 'On the tablet, scan the code with the camera. Then approve it here.' : 'On the tablet, scan the code with the camera. That’s all.';
+  }
+  $('askfirst').onclick = function () {
+    var b = this, on = !askOn;
+    b.disabled = true; showAsk(on);
+    api.call('POST', 'pair/ask', { on: on }, function (err, r) {
+      b.disabled = false;
+      if (err) { showAsk(!on); toast(err.error); return; }
+      showAsk(r && typeof r.ask_first === 'boolean' ? r.ask_first : on);
+    });
+  };
+  // The QR tile at about `want` px: a canvas of exactly n x k device pixels (k whole device px per module, quiet zone
+  // included), so it is crisp at any scaling and the white margin is equal on all four sides by construction.
+  function fitQR(box, rows, want) {
+    var n = rows ? rows.length : 0, r = window.devicePixelRatio || 1;
+    if (!n) { box.innerHTML = ''; return; }
+    var k = Math.max(1, Math.floor(want * r / n)), cv = box.getElementsByTagName('canvas')[0];
+    if (!cv) { box.innerHTML = ''; cv = document.createElement('canvas'); box.appendChild(cv); }
+    if (!cv.getContext) return;
+    // a hair over: 328 / 1.25 = 262.4 is stored as 327.98 device px, which the browser would squeeze into 327
+    box.style.width = box.style.height = cv.style.width = cv.style.height = (n * k + 0.02) / r + 'px';
+    // and on a whole device pixel: a canvas at a fractional spot is resampled, which blurs or shifts a module edge
+    box.style.left = box.style.top = '0px';
+    var b = box.getBoundingClientRect();
+    box.style.left = (Math.round(b.left * r) - b.left * r + 0.002) / r + 'px';
+    box.style.top = (Math.round(b.top * r) - b.top * r + 0.002) / r + 'px';
+    if (cv.width === n * k && box.qrRows === rows) return;
+    cv.width = cv.height = n * k;
+    var g = cv.getContext('2d'), x, y;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, n * k, n * k);
+    g.fillStyle = '#000';
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (rows[y].charAt(x) === '1') g.fillRect(x * k, y * k, k, k);
+    box.qrRows = rows;
+  }
+  function refitQR(e) {                // after the step's rise-in and on resize: measured where it finally sits
+    if (e && e.type !== 'resize' && e.target !== $('s-pair')) return;
+    if (pairInfo && $('qr').firstChild) fitQR($('qr'), pairInfo.qr, 216);
+  }
+  $('s-pair').addEventListener('animationend', refitQR);
+  $('s-pair').addEventListener('webkitAnimationEnd', refitQR);
+  window.addEventListener('resize', refitQR);
+  function showCode() {
+    var c = String(pairInfo.code);
+    $('code').innerHTML = esc(c.slice(0, 3)) + '<span>' + esc(c.slice(3)) + '</span>';
+    $('code').setAttribute('aria-label', c.split('').join(' '));
+    fitQR($('qr'), pairInfo.qr, 216);
+    $('pairurl').textContent = pairInfo.short;
+    tickExp(); clearInterval(expT); expT = setInterval(tickExp, 1000);
+  }
+  function tickExp() {
+    if (!pairInfo) return;
+    var s = Math.max(0, Math.round((pairInfo.until - now()) / 1000));
+    if (s === 0) { clearInterval(expT); pairInfo = null; if (cur === 'pair') RENDER.pair(); return; }
+    $('pairexp').textContent = 'Works once, for ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+  function poll() {
+    clearTimeout(pollT);
+    if (!pairOn || !pairInfo) return;            // closed, or its offer is still being fetched
+    var asked = pairInfo.offer;
+    api.call('GET', 'pair/pending?view=' + pairView + '&offer=' + encodeURIComponent(asked), null, function (err, r) {
+      if (cur !== 'pair' || !pairOn) return;
+      if (r && pairInfo && r.offer !== asked) {  // used, replaced or gone: show the live one
+        if (pairInfo.offer === asked) newOffer(false);
+        return;                                  // newOffer polls again
+      }
+      if (r && pairInfo && typeof r.approve === 'boolean' && (r.approve || pairInfo.first) !== pairInfo.click) {
+        pairInfo.click = r.approve || pairInfo.first; showAsk(askOn);
+      }
+      if (r) { showAsk(r.ask_first); renderJoined(r.joined || []); }
+      renderPending(err || !r ? [] : r.pending || []);
+      pollT = setTimeout(poll, 2000);
+    });
+  }
+  var joinSig = '';
+  function renderJoined(list) {
+    var sig = '', h = '', i;
+    for (i = 0; i < list.length; i++) sig += list[i].id + ',';
+    if (sig === joinSig) return;                // unchanged: keep focus on its buttons
+    joinSig = sig;
+    var added = false;
+    for (i = 0; i < list.length; i++) {
+      var j = list[i], known = false;
+      for (var q = 0; q < (S.screens || []).length; q++) if (S.screens[q].id === j.id) known = true;
+      if (!known) { (S.screens = S.screens || []).push({ id: j.id, name: j.name, owner: false, perms: (S.default_perms || ['view', 'media']).slice() }); added = true; }
+      h += '<div class="sl jn flex center"><span class="dev noshrink">' + svg('tablet') + '</span>' +
+        '<div class="grow"><h3>' + esc(j.name) + ' paired</h3><p class="num">' + esc(j.ip) + ' · ' + ago(j.at) + ' · View and Media</p></div>' +
+        '<button type="button" class="tbtn red" data-j="' + esc(j.id) + '" data-undo="1" aria-label="Undo: unpair ' + esc(j.name) + '">Undo</button>' +
+        '<button type="button" class="tbtn" data-j="' + esc(j.id) + '" aria-label="OK, keep ' + esc(j.name) + '">OK</button></div>';
+    }
+    $('joined').innerHTML = h;
+    if (added) renderScreens();
+    var bs = $('joined').querySelectorAll('button[data-j]');
+    for (var k = 0; k < bs.length; k++) bs[k].onclick = function () {
+      var b = this, id = b.getAttribute('data-j'), undo = b.getAttribute('data-undo') === '1';
+      b.disabled = true;
+      api.call('POST', 'pair/dismiss', { id: id, undo: undo }, function (err, r) {
+        b.disabled = false;
+        if (err) { toast(err.error); return; }
+        if (undo) {
+          var keep = [];
+          for (var s = 0; s < (S.screens || []).length; s++) if (S.screens[s].id !== id) keep.push(S.screens[s]);
+          S.screens = keep; renderScreens(); toast('Unpaired. It can’t connect any more.');
+        }
+        renderJoined((r && r.joined) || []);
+      });
+    };
+  }
+  function stopPair(closing) {
+    clearTimeout(pollT); clearInterval(expT);
+    if (pairOn) { pairOn = false; leavePair(closing === true); }
+  }
+  var shownReq = {};
+  function renderPending(list) {
+    var h = '', ids = {};
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i]; ids[r.id] = 1;
+      // The check digits tie this request to the tablet in your hand: approve only when both show the same.
+      h += '<div class="sl req flex center" data-id="' + esc(r.id) + '" data-name="' + esc(r.name || 'A screen') + '"><span class="dev noshrink">' + svg('tablet') + '</span>' +
+        '<div class="grow"><h3>' + esc(r.name || 'A screen') + ' wants to connect</h3><p class="num">' + esc(r.ip || '') + ' · ' + ago(r.ts) + '</p>' +
+        (r.perms && r.perms.length ? '<p class="chkhint">Asked for in the terminal: ' + esc(r.perms.join(', ')) + '</p>' : '') +
+        (r.check ? '<p class="chkhint">Approve only if the tablet shows the same 4 digits.</p>' : '') + '</div>' +
+        (r.check ? '<div class="chk noshrink" aria-label="Check number ' + esc(String(r.check).split('').join(' ')) + '"><small>Tablet shows</small><b class="num">' + esc(r.check) + '</b></div>' : '') +
+        '<button type="button" class="tbtn q" data-act="decline" data-id="' + esc(r.id) + '">Decline</button><button type="button" class="btn sm" data-act="approve" data-id="' + esc(r.id) + '"' +
+        (r.check ? ' aria-label="Approve, if the tablet shows ' + esc(r.check) + '"' : '') + '>Approve</button></div>';
+    }
+    var box = $('pending'), same = true;
+    for (var k in ids) if (!shownReq[k]) same = false;
+    for (var k2 in shownReq) if (!ids[k2]) same = false;
+    if (!same) { box.innerHTML = h; shownReq = ids; }
+    $('waiting').style.display = list.length ? 'none' : '';
+    $('waittxt').textContent = realScreens().length ? 'Waiting for another screen…' : 'Waiting for a screen…';
+    var bs = box.querySelectorAll('button[data-act]');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = function () {
+      var id = this.getAttribute('data-id'), row = reqRow(id), act = this.getAttribute('data-act'), b = this;
+      if (!row) return;
+      b.disabled = true;
+      // No perms sent: the PC gives the first screen everything (owner), later ones what the terminal asked for
+      // (shown above) or the defaults.
+      api.call('POST', 'pair/' + act, { id: id }, function (err, r) {
+        if (err) { b.disabled = false; toast(err.error); return; }
+        delete shownReq[id]; if (row.parentNode) row.parentNode.removeChild(row);
+        if (act === 'approve') {
+          var sc = (r && r.screen) || { id: id, name: row.getAttribute('data-name'), owner: !realScreens().length, perms: (S.default_perms || ['view', 'media']).slice() };
+          (S.screens = S.screens || []).push(sc);
+          renderScreens(); toast(sc.owner ? 'Paired. ' + sc.name + ' is the owner screen.' : sc.name + ' is paired');
+        }
+        if (!$('pending').children.length) $('waiting').style.display = '';
+      });
+    };
+  }
+  function reqRow(id) {
+    var rs = $('pending').querySelectorAll('.req');
+    for (var i = 0; i < rs.length; i++) if (rs[i].getAttribute('data-id') === id) return rs[i];
+    return null;
+  }
+  function renderScreens() {
+    var h = '', list = S.screens || [], me = store('deck.sid');
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i], self = !S.is_local && s.id === me, ai = isMcp(s), nm = ai ? 'AI client' : s.name;
+      h += '<section class="sl scr" aria-label="' + esc(nm) + '"><div class="hd flex center"><span class="dev noshrink">' + svg(ai ? 'plug' : 'tablet') + '</span><div class="grow">' +
+        '<h3>' + esc(nm) + (self ? ' <span class="dim">(this screen)</span>' : '') + (s.owner && !ai ? '<span class="owner">Owner</span>' : '') + '</h3><p>' +
+        (ai ? 'An AI app on this PC, paired with statspad mcp pair. It can only read and press macros.'
+          : s.owner ? (self ? 'Paired when you entered the setup code. It has every permission.' : 'The first screen paired here is yours, so it gets everything.') : 'Choose what this screen may do.') + '</p></div></div>' +
+        '<div class="perms" role="group" aria-label="Permissions for ' + esc(nm) + '">';
+      for (var p = 0; p < PERMS.length; p++) {
+        var pid = PERMS[p][0];
+        if (ai && pid !== 'view' && pid !== 'macros') continue;
+        var lbl = '<span class="grow"><span class="pl">' + PERMS[p][1] + '</span><small>' + PERMS[p][2] + '</small></span>';
+        // view is always on: plain text, not a switch
+        if (pid === 'view') { h += '<div class="row prow"><span class="flex center">' + lbl + '<span class="pv noshrink">Always on</span></span></div>'; continue; }
+        var on = (s.perms || []).indexOf(pid) >= 0;
+        // this screen can't take its own Admin away (it would lock itself out of setup)
+        var lock = self && pid === 'admin';
+        if (lock) lbl = '<span class="grow"><span class="pl">' + PERMS[p][1] + '</span><small>Needed here, on the screen you’re using</small></span>';
+        h += '<button type="button" class="row prow" role="switch" data-s="' + i + '" data-p="' + pid + '" aria-checked="' + on + '"' + (lock ? ' disabled' : '') + '>' +
+          '<span class="flex center">' + lbl + '<span class="sw noshrink" aria-hidden="true"><b></b></span></span></button>';
+      }
+      h += '</div></section>';
+    }
+    $('screens').innerHTML = h;
+    var bs = $('screens').querySelectorAll('button[data-p]');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = function () {
+      var s = S.screens[+this.getAttribute('data-s')], p = this.getAttribute('data-p'), at = s.perms.indexOf(p), b = this;
+      if (at >= 0) s.perms.splice(at, 1); else s.perms.push(p);
+      b.setAttribute('aria-checked', at < 0 ? 'true' : 'false');
+      api.call('POST', 'screens/perms', { id: s.id, perms: s.perms }, function (err, st) {
+        if (err) { toast(err.error); if (at >= 0) s.perms.push(p); else s.perms.splice(s.perms.indexOf(p), 1); b.setAttribute('aria-checked', at >= 0 ? 'true' : 'false'); return; }
+        if (st && st.screens) S.screens = st.screens;
+      });
+    };
+  }
+  var TIPS = {
+    ios: ['Open the address in <b>Safari</b> on the iPad or iPhone.', 'Tap Share ' + svg('share') + ' in the toolbar.', 'Choose <b>Add to Home Screen</b>, then <b>Add</b>. Open Statspad from its icon: it runs full screen.'],
+    android: ['Open the address in <b>Chrome</b>.', 'Tap the menu ' + svg('dots') + ' at the top right.', 'Choose <b>Add to Home screen</b> or <b>Install app</b>, then open it from the icon.'],
+    other: ['Open the address in the tablet’s browser.', 'Look for <b>Add to Home screen</b>, <b>Install</b> or a bookmark-to-home option in its menu.', 'No such option? A full-screen bookmark works too.']
+  };
+  function renderTips() {
+    var t = [['ios', 'iPad & iPhone'], ['android', 'Android'], ['other', 'Other']], h = '<div class="cch"><h2>Add to Home Screen</h2></div>' +
+      '<div class="seg flex" role="tablist" aria-label="Device">';
+    for (var i = 0; i < t.length; i++) h += '<button type="button" role="tab" id="tt-' + t[i][0] + '" aria-controls="tipp" data-v="' + t[i][0] + '" aria-selected="' + (tipTab === t[i][0]) + '" tabindex="' + (tipTab === t[i][0] ? 0 : -1) + '">' + t[i][1] + '</button>';
+    h += '</div><ol class="tipl" id="tipp" role="tabpanel" aria-labelledby="tt-' + tipTab + '">';
+    for (var j = 0; j < TIPS[tipTab].length; j++) h += '<li>' + TIPS[tipTab][j] + '</li>';
+    $('tips').innerHTML = h + '</ol>';
+    var tabs = $('tips').querySelectorAll('[role="tab"]');
+    for (var k = 0; k < tabs.length; k++) {
+      tabs[k].onclick = function () { tipTab = this.getAttribute('data-v'); renderTips(); $('tt-' + tipTab).focus(); };
+      tabs[k].onkeydown = arrowKeys(tabs, function (b) { tipTab = b.getAttribute('data-v'); renderTips(); $('tt-' + tipTab).focus(); });
+    }
+  }
+  SAVE.pair = function (done) { done(); };
+
+  /* ---------- 5. done ---------- */
+  RENDER.done = function () {
+    var on = [], i;
+    for (i = 0; i < S.modules.length; i++) if (S.modules[i].on && S.modules[i].supported !== false) on.push(lookOf(S.modules[i])[0]);
+    var name = $('pcname').value || S.host.name || S.host.hostname, nScr = realScreens().length;
+    $('donelede').textContent = nScr
+      ? name + ' is ready, and ' + (nScr === 1 ? 'your screen is' : nScr + ' screens are') + ' paired. ' +
+        (S.is_local ? 'Open the dashboard on the tablet.' : 'Open the dashboard to start.')
+      : name + ' is ready. Pair a screen whenever you like: in Statspad on this PC, open Pair.';
+    // the whole row opens the step (and card) it summarises
+    function row(k, v, step, sec, no) {
+      return '<button type="button" class="row srow" data-go="' + step + (sec ? '/' + sec : '') + '"><span class="flex center">' +
+        '<span class="sr">Change </span><span class="k noshrink">' + k + '</span><span class="v grow' + (no ? ' no' : '') + '">' + v + '</span>' +
+        '<span class="chv noshrink">' + svg('chev') + '</span></span></button>';
+    }
+    var w = S.weather || {}, a = S.assistant || {};
+    var h = row('PC name', esc(name), 'welcome') +
+      row('Modules', on.length ? esc(on.length + ' on: ' + listJoin(on)) : 'None', 'modules', null, !on.length);
+    if (isOn('weather')) h += row('Weather', esc(wName(w)) + (w.source === 'default' || !w.source ? ' (default)' : ''), 'connect', 'weather');
+    if (isOn('calendar')) h += row('Calendar', S.calendar && S.calendar.set ? 'Linked' : 'Not linked', 'connect', 'calendar', !(S.calendar && S.calendar.set));
+    if (isOn('assistant')) h += row('Statsy', esc(providerLabel()), 'connect', 'assistant', a.provider === 'none' || !a.provider);
+    if (isOn('macros')) h += row('Macros', esc(macroCount()), 'connect', 'macros', !(S.macros || []).length);
+    h += row('Screens', nScr ? esc(nScr + ' paired') : 'None yet', 'pair', null, !nScr);
+    if (isOn('mcp')) h += row('AI clients', mcpScreen() ? 'Paired' : 'Not paired', 'connect', 'mcp', !mcpScreen());
+    $('summary').innerHTML = h;
+    var bs = $('summary').querySelectorAll('[data-go]');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { var p = this.getAttribute('data-go').split('/'); go(p[0], true, p[1]); };
+    // S.autostart is what the PC reports: true, false (checked off) or null (it couldn't tell).
+    // The switch is what Finish asks for; unknown starts as on, never shown as off.
+    var sw = $('auto');
+    if (autoWant === null) autoWant = S.autostart !== false;
+    sw.setAttribute('aria-checked', String(autoWant));
+    $('autolbl').textContent = 'Start Statspad when I sign in' + (S.host.os === 'windows' ? ' to Windows' : S.host.os === 'macos' ? ' to the Mac' : '');
+    sw.onclick = function () { autoWant = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', String(autoWant)); autoNote(); };
+    autoNote();
+    var mk = $('donemark'); mk.className = 'mark';
+    setTimeout(function () { mk.className = 'mark fill'; }, 120);
+    // This PC: "Open Statspad" (its own app page, never the screens' dashboard) and "Open in browser instead".
+    $('opendash').textContent = S.is_local ? 'Open Statspad' : 'Open dashboard';
+    $('openbrowser').hidden = !S.is_local;
+    $('opendash').onclick = function () { finish(this, false); };
+    $('openbrowser').onclick = function () { finish(this, true); };
+  };
+  var finished = null;
+  function finish(b, browser) {
+    // once done, loopback alone no longer counts: the first answer's links are what's left to follow
+    if (finished && !browser) { location.href = finished.app_url || finished.dashboard_url || '/'; return; }
+    var body = {};
+    // After a failed change, switching off means "finish without touching autostart".
+    if (autoWant || !autoFail) body.autostart = autoWant;
+    if (browser) body.browser = true;
+    b.disabled = true;
+    api.call('POST', 'finish', body, function (err, r) {
+      b.disabled = false;
+      if (err && err.code === 'autostart_failed') {
+        autoFail = err.error;
+        autoNote();
+        api.call('GET', 'state', null, function (e2, st) { if (!e2 && st) { S.autostart = st.autostart; S.autostart_error = st.autostart_error; autoNote(); } });
+        return;
+      }
+      if (err) {
+        if (finished && browser) toast('Run `statspad open` on this PC to open Statspad in the browser.');
+        else toast(err.error);
+        return;
+      }
+      if (api.mock) { toast(browser ? 'Demo: this would open Statspad in the browser' : r && r.app_url ? 'Demo: this would open the Statspad app' : 'Demo: this would open the dashboard'); return; }
+      finished = r;
+      if (browser && r.browser) {
+        // the server opened this PC's browser; with no browser to open, follow the link here
+        if (r.browser.opened) { toast('Opened Statspad in your browser.'); return; }
+        location.href = r.browser.url;
+        return;
+      }
+      // this PC: its own app page (a one-time link carries the session); a tablet: the dashboard
+      location.href = (r && (r.app_url || r.dashboard_url)) || '/';
+    });
+  }
+  var autoWant = null, autoFail = '';
+  function autoNote() {
+    var f = $('autofoot'), t, bad = false;
+    if (autoFail && autoWant) { t = autoFail.replace(/\.?\s*$/, '.') + ' Try again, or turn the switch off to finish without it.'; bad = true; }
+    else if (autoFail) t = 'Finishing leaves autostart as it is. You can set it up later in Settings.';
+    else if (S.autostart === null) {
+      t = 'Statspad couldn’t check whether this is on' + (S.autostart_error ? ': ' + S.autostart_error.replace(/\.?\s*$/, '') : '') +
+        '. Finishing will try to turn it ' + (autoWant ? 'on.' : 'off.');
+      bad = true;
+    } else t = 'Runs quietly in the background, so screens find the PC after a restart.';
+    f.textContent = t;
+    f.className = 'sfoot' + (bad ? ' bad' : '');
+  }
+
+  /* ---------- preview ---------- */
+  var popId = null;
+  RENDER.preview = null;
+  function renderPreview() {
+    if (!S) return;
+    var on = {}, list = [], occ = [], items = [], rows = 4, pages = 2, h = '', dots = '', i, r, c, y, x;
+    for (i = 0; i < S.modules.length; i++) if (S.modules[i].on && S.modules[i].supported !== false) on[S.modules[i].id] = 1;
+    function anyOn(ids) { ids = ids.split('|'); for (var k = 0; k < ids.length; k++) if (on[ids[k]]) return true; return false; }
+    function free(r0, c0, w, hh) {
+      if (c0 + w > 6) return false;
+      for (var yy = r0; yy < r0 + hh; yy++) for (var xx = c0; xx < c0 + w; xx++) if (occ[yy] && occ[yy][xx]) return false;
+      return true;
+    }
+    for (i = 0; i < PVT.length; i++) if (anyOn(PVT[i][6])) list.push(PVT[i]);
+    for (i = 0; i < PVPAGES.length; i++) if (anyOn(PVPAGES[i])) pages++;
+    // the dashboard's packer (index.html packTiles): each tile in the first free spot, row by row
+    for (i = 0; i < list.length; i++) {
+      var t = list[i], found = false;
+      for (r = 0; !found; r++) for (c = 0; c < 6; c++) if (free(r, c, t[4], t[5])) { found = true; break; }
+      r--;
+      for (y = r; y < r + t[5]; y++) { occ[y] = occ[y] || []; for (x = c; x < c + t[4]; x++) occ[y][x] = true; }
+      items.push({ t: t, r: r, c: c });
+      rows = Math.max(rows, r + t[5]);
+    }
+    // square cells, as on a landscape iPad; sizes in % of the screen's width (left, width) and of the grid's height (top, height)
+    var G = 2.4, CW = (100 - 5 * G) / 6, H = rows * CW + (rows - 1) * G;
+    function pct(v) { return Math.round(v * 1000) / 1000 + '%'; }
+    for (i = 0; i < items.length; i++) {
+      var it = items[i], tt = it.t, pop = popId && ('|' + tt[6] + '|').indexOf('|' + popId + '|') >= 0;
+      h += '<div class="pvc' + (pop ? ' pop' : '') + '" style="left:' + pct(it.c * (CW + G)) + ';width:' + pct(tt[4] * CW + (tt[4] - 1) * G) +
+        ';top:' + pct(it.r * (CW + G) / H * 100) + ';height:' + pct((tt[5] * CW + (tt[5] - 1) * G) / H * 100) + ';color:' + tt[3] + '">' +
+        svg(tt[2]) + (tt[4] > 1 ? '<em>' + esc(tt[1]) + '</em>' : '') + '</div>';
+    }
+    for (i = 0; i < pages; i++) dots += '<i></i>';
+    var n = items.length;
+    popId = null;
+    $('pvt').innerHTML = h;
+    $('pvt').style.paddingBottom = pct(H);
+    $('pvd').innerHTML = dots;
+    $('pvempty').style.display = n ? 'none' : '';
+    var name = ($('pcname').value || S.host.name || S.host.hostname || '').replace(/^\s+|\s+$/g, '');
+    $('pvgreet').textContent = greeting();
+    $('pvsub').textContent = name + ' · ' + dateLine();
+    $('pvcap').innerHTML = 'Home on your tablet: <b>' + n + ' tile' + (n === 1 ? '' : 's') + '</b>';
+  }
+  function greeting() { var h = new Date(now()).getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+  function dateLine() {
+    var d = new Date(now()), D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return D[d.getDay()] + ', ' + d.getDate() + ' ' + M[d.getMonth()];
+  }
+
+  /* ---------- helpers ---------- */
+  function save(body, okText, done) {
+    api.call('POST', 'save', body, function (err, st) {
+      if (err) { toast(err.error); if (done) done(err); return; }
+      if (st && st.modules) { var keepCal = S.calendar; S = mergeState(S, st); if (keepCal && keepCal.replacing) S.calendar = keepCal; }
+      if (okText) toast(okText);
+      if (done) done(null);
+    });
+  }
+  function mergeState(a, b) { var o = {}, k; for (k in a) if (a.hasOwnProperty(k)) o[k] = a[k]; for (k in b) if (b.hasOwnProperty(k)) o[k] = b[k]; return o; }
+  function msg(el, t, kind) { el.textContent = t; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+  var toastT = null;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.className = 'show'; clearTimeout(toastT); toastT = setTimeout(function () { e.className = ''; }, 2600); }
+  function listJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function ago(ts) { var s = Math.max(0, Math.round((now() - ts * 1000) / 1000)); return s < 10 ? 'just now' : s < 60 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; }
+  function now() { return api.mock && MOCK_NOW ? MOCK_NOW + (Date.now() - BOOT) : Date.now(); }
+  function segWire(box, cb) {
+    var bs = box.getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].setAttribute('tabindex', bs[i].getAttribute('aria-checked') === 'true' ? '0' : '-1');
+      bs[i].onclick = function () { pick(this); };
+      bs[i].onkeydown = arrowKeys(bs, function (b) { pick(b); b.focus(); });
+    }
+    function pick(b) { for (var j = 0; j < bs.length; j++) { var on = bs[j] === b; bs[j].setAttribute('aria-checked', String(on)); bs[j].setAttribute('tabindex', on ? '0' : '-1'); } cb(b.getAttribute('data-v')); }
+  }
+  function segValue(box) { var bs = box.getElementsByTagName('button'); for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-checked') === 'true') return bs[i].getAttribute('data-v'); return null; }
+  function arrowKeys(list, pick) {
+    return function (e) {
+      var i = 0; for (; i < list.length; i++) if (list[i] === this) break;
+      var n = e.keyCode === 39 || e.keyCode === 40 ? (i + 1) % list.length : e.keyCode === 37 || e.keyCode === 38 ? (i - 1 + list.length) % list.length
+        : e.keyCode === 36 ? 0 : e.keyCode === 35 ? list.length - 1 : -1;
+      if (n < 0) return; e.preventDefault(); pick(list[n]);
+    };
+  }
+  function parseQuery(s) {
+    var o = {}, parts = s.replace(/^\?/, '').split('&');
+    for (var i = 0; i < parts.length; i++) { if (!parts[i]) continue; var kv = parts[i].split('='); o[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' ')); }
+    return o;
+  }
+  function shortUrl(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); }
+  function deviceName() {
+    var u = navigator.userAgent || '';
+    return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone'
+      : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : 'Tablet';
+  }
+  /* SHA-256 / HMAC-SHA256 in plain ES5, copied as is from index.html (the CC block, tested in tools/test_connect.js). */
+  var K256 = ('428a2f98 71374491 b5c0fbcf e9b5dba5 3956c25b 59f111f1 923f82a4 ab1c5ed5 d807aa98 12835b01 243185be ' +
+    '550c7dc3 72be5d74 80deb1fe 9bdc06a7 c19bf174 e49b69c1 efbe4786 0fc19dc6 240ca1cc 2de92c6f 4a7484aa 5cb0a9dc ' +
+    '76f988da 983e5152 a831c66d b00327c8 bf597fc7 c6e00bf3 d5a79147 06ca6351 14292967 27b70a85 2e1b2138 4d2c6dfc ' +
+    '53380d13 650a7354 766a0abb 81c2c92e 92722c85 a2bfe8a1 a81a664b c24b8b70 c76c51a3 d192e819 d6990624 f40e3585 ' +
+    '106aa070 19a4c116 1e376c08 2748774c 34b0bcb5 391c0cb3 4ed8aa4a 5b9cca4f 682e6ff3 748f82ee 78a5636f 84c87814 ' +
+    '8cc70208 90befffa a4506ceb bef9a3f7 c67178f2').split(' ');
+  (function () { for (var i = 0; i < 64; i++) { K256[i] = parseInt(K256[i], 16) | 0; } }());
+  function utf8(s) {
+    var t = unescape(encodeURIComponent(String(s))), b = [], i;
+    for (i = 0; i < t.length; i++) { b.push(t.charCodeAt(i)); }
+    return b;
+  }
+  function ror(x, n) { return (x >>> n) | (x << (32 - n)); }
+  function sha256(bytes) {
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var m = bytes.slice(0), bits = bytes.length * 8, w = [], i, j, a, b, c, d, e, f, g, h, t1, t2, x, y, out = [];
+    m.push(0x80);
+    while (m.length % 64 !== 56) { m.push(0); }
+    m.push(0, 0, 0, 0, (bits >>> 24) & 255, (bits >>> 16) & 255, (bits >>> 8) & 255, bits & 255);
+    for (j = 0; j < m.length; j += 64) {
+      for (i = 0; i < 16; i++) { w[i] = (m[j + 4 * i] << 24) | (m[j + 4 * i + 1] << 16) | (m[j + 4 * i + 2] << 8) | m[j + 4 * i + 3]; }
+      for (i = 16; i < 64; i++) {
+        x = w[i - 15]; y = w[i - 2];
+        w[i] = (w[i - 16] + (ror(x, 7) ^ ror(x, 18) ^ (x >>> 3)) + w[i - 7] + (ror(y, 17) ^ ror(y, 19) ^ (y >>> 10))) | 0;
+      }
+      a = H[0]; b = H[1]; c = H[2]; d = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
+      for (i = 0; i < 64; i++) {
+        t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K256[i] + w[i]) | 0;
+        t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    for (i = 0; i < 8; i++) { out.push((H[i] >>> 24) & 255, (H[i] >>> 16) & 255, (H[i] >>> 8) & 255, H[i] & 255); }
+    return out;
+  }
+  function hex(bytes) {
+    var s = '', i;
+    for (i = 0; i < bytes.length; i++) { s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16); }
+    return s;
+  }
+  function hmac(key, msg) {
+    var k = utf8(key), ip = [], op = [], i;
+    if (k.length > 64) { k = sha256(k); }
+    for (i = 0; i < 64; i++) { ip.push((k[i] || 0) ^ 0x36); op.push((k[i] || 0) ^ 0x5c); }
+    return hex(sha256(op.concat(sha256(ip.concat(utf8(msg))))));
+  }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+
+  /* ---------- demo stand-in (?mock=1, or no API). Sample data only: no real PC, calendar or key. ---------- */
+  var BOOT = Date.now(), MOCK_NOW = qs.now ? +qs.now : 0;
+  var DEMO_QR = ['00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000', '00001111111011101000100110011011111110000', '00001000001011000101010100010010000010000', '00001011101010111100001010110010111010000', '00001011101011001110110000011010111010000', '00001011101010001010001011010010111010000', '00001000001000001100001111011010000010000', '00001111111010101010101010101011111110000', '00000000000010100010011001010000000000000', '00000110101101001011111001110010111110000', '00001000100111100010101000000011000010000', '00001011011110101011010010000101001010000', '00000100000111000110100001110000100010000', '00001111111010000110000101101011010100000', '00000001110011011100000000101011001010000', '00001101011000110100011001000010010110000', '00001010110001011111101101010001000100000', '00000100101110010110110001100010010000000', '00000111110111100000001001100011000110000', '00001110101001111101000010001011001010000', '00001010000111000000111101001000100100000', '00001100011101110011100001111011010010000', '00000001100011010010011001101110010110000', '00001000111101000100001000101001101110000', '00000110010011001000110101110001100100000', '00001011001001110010010101101111100100000', '00000000000011101101010000011000110010000', '00001111111010000011011010111010101010000', '00001000001000000100101001011000110000000', '00001011101010001010100001101111110000000', '00001011101000110111000000111101110110000', '00001011101011101000001011001100111010000', '00001000001011100100011001001101100100000', '00001111111000011101101001111100000110000', '00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000', '00000000000000000000000000000000000000000'];
+  var M = null, mockPend = [], mockPairAt = 0, mockJoined = [], mockAsk = false;
+  function mockState() {
+    if (M) return M;
+    var off = { markets: 1, remote: 1, clock: 1, uptime: 1, mcp: qs.mcp !== '1', updates: qs.upd === 'off' };
+    var ids = ['system', 'media', 'volume', 'macros', 'weather', 'calendar', 'todos', 'markets', 'assistant', 'remote', 'battery', 'clock', 'uptime', 'mcp', 'updates'], mods = [];
+    // the server's own texts (state.modules[].desc, commit a44cc1d); Markets with the key note
+    var desc = { system: 'CPU, memory, GPU, network and disks', media: 'Now playing with play, pause and skip', volume: 'PC volume, mute and sound output',
+      macros: 'Your buttons: hotkeys, apps, Lock PC', weather: 'Now, 10 hours and 7 days', calendar: 'Upcoming events from a calendar link',
+      todos: 'A to-do list kept on the PC', markets: 'Stocks and currencies, up to 8 symbols (coming soon)',
+      assistant: 'Ask Statsy by typing or with the PC’s microphone', remote: 'The tablet as the PC’s trackpad',
+      battery: 'Battery of a laptop, wireless mice, keyboards and controllers', clock: 'Analog or digital, warm at night',
+      uptime: 'How long the PC has been on', mcp: 'Let an AI app on this PC read stats and to-dos and press your macros',
+      updates: 'Show when a newer Statspad is ready and restart into it from a screen' };
+    for (var i = 0; i < ids.length; i++) mods.push({ id: ids[i], name: MOD[ids[i]][0], desc: desc[ids[i]], on: !off[ids[i]], supported: true });
+    // ?extra=1: a module this page has never heard of, to prove the fallback
+    if (qs.extra === '1') mods.push({ id: 'printer', name: 'Printer', desc: 'Ink levels and the print queue', on: true, supported: true });
+    if (qs.unsupported !== '0') { mods[10].supported = false; mods[10].on = false; mods[10].reason = 'Needs Bluetooth, not found on this PC'; }
+    var tab = qs.as === 'tablet';
+    M = {
+      setup_done: false, is_local: !tab, needs_code: tab && qs.unlocked !== '1', needs_signin: false,
+      setup_code: tab || qs.nocode === '1' ? null : '731508', setup_code_expires_in: tab || qs.nocode === '1' ? undefined : 600, session: tab ? 'owner' : 'local',
+      keychain: qs.keychain !== '0',
+      host: { name: 'Studio PC', hostname: 'STUDIO-PC', os: 'windows', lan_url: 'http://192.168.1.20:8790/', port: 8790 },
+      modules: mods, weather: { name: 'New York', region: 'New York, United States', lat: 40.71, lon: -74.01, source: 'default' }, calendar: { set: false },
+      assistant: { name: 'Statsy', provider: 'none', model: '', key_set: { openai: false, anthropic: false }, coming_soon: [],
+        detected: { ollama: { found: true, models: ['llama3.2', 'qwen2.5'] }, cli: [{ id: 'claude', name: 'Claude Code', found: true }, { id: 'codex', name: 'Codex', found: false }] } },
+      perms: ['view', 'media', 'remote', 'macros', 'assistant', 'admin'], default_perms: ['view', 'media'],
+      macro_templates: [{ id: 'lock', name: 'Lock PC', icon: 'lock' }, { id: 'shot', name: 'Screenshot', icon: 'screenshot' }, { id: 'mic', name: 'Mute mic', icon: 'mic' },
+        { id: 'browser', name: 'Open browser', icon: 'browser' }, { id: 'term', name: 'Terminal', icon: 'terminal' }, { id: 'taskmgr', name: 'Task Manager', icon: 'activity' },
+        { id: 'files', name: 'Files', icon: 'folder' }, { id: 'playpause', name: 'Play/pause', icon: 'play' }, { id: 'sleep', name: 'Display off', icon: 'moon' }],
+      macros: ['lock', 'shot'], autostart: true, autostart_error: null, screens: []
+    };
+    // Updates is on (the default); ?upd=off: off; ?upd=1: on, up to date; ?upd=new: 0.2.0 is out and installs;
+    // ?upd=fail: the last check failed
+    M.updates = { type: 'update', current: '0.1.0', available: qs.upd === 'new' ? '0.2.0' : null, can_install: qs.upd === 'new', installed: true,
+      notes: qs.upd === 'new' ? 'https://github.com/Bkapk/statspad/releases/tag/v0.2.0' : null, checked: qs.upd ? Math.round(now() / 1000) - 3600 : null,
+      error: qs.upd === 'fail' ? 'couldn’t reach GitHub (getaddrinfo failed)' : null, busy: null, on: qs.upd !== 'off', auto: true };
+    if (qs.auto === 'unknown') { M.autostart = null; M.autostart_error = 'Task Scheduler didn’t answer within 10 seconds'; }
+    if (qs.filled === '1') {
+      M.weather = { name: 'Lisbon', region: 'Lisbon, Portugal', lat: 38.72, lon: -9.14, source: 'search' }; M.calendar = { set: true };
+      M.assistant.provider = 'cli'; M.assistant.cli = 'claude'; M.macros = ['lock', 'shot', 'mic'];
+    }
+    if (qs.ai === 'openai') { M.assistant.provider = 'openai'; M.assistant.model = ''; M.assistant.cli = undefined; M.assistant.key_set.openai = true; }
+    var all6 = ['view', 'media', 'remote', 'macros', 'assistant', 'admin'];
+    if (tab && qs.unlocked === '1') { M.screens = [{ id: 'sdemo0tablet', name: 'iPad', owner: true, perms: all6.slice() }]; store('deck.sid', 'sdemo0tablet'); }
+    if (qs.pair === 'paired' || qs.pair === 'both') M.screens = [{ id: 'sdemo1', name: 'Kitchen iPad', owner: true, perms: all6.slice() }];
+    if (qs.mcp === '1') M.screens.push({ id: 'sdemo9mcp', name: 'AI client (MCP)', kind: 'mcp', owner: false, perms: ['view', 'macros'] });
+    if (qs.pair === 'request' || qs.pair === 'both') mockPend = [qs.pair === 'both'
+      ? { id: 'p2', name: 'Galaxy Tab', ip: '192.168.1.41', check: '5172', ts: 0 }
+      : { id: 'p1', name: 'Kitchen iPad', ip: '192.168.1.34', check: '4821', ts: 0 }];
+    if (qs.pair === 'joined') {                // ?pair=joined: an owner, plus a phone that just paired by link
+      M.screens = [{ id: 'sdemo1', name: 'Kitchen iPad', owner: true, perms: all6.slice() },
+        { id: 'sdemo2', name: 'Pixel 8', owner: false, perms: ['view', 'media'] }];
+      mockJoined = [{ id: 'sdemo2', name: 'Pixel 8', ip: '192.168.1.52', at: Math.round(now() / 1000) - 40 }];
+    }
+    if (qs.ask === '1') mockAsk = true;
+    return M;
+  }
+  function mErr(status, code, message) { return { status: status, code: code, error: message }; }
+  function mock(method, path, body, cb) {
+    var st = mockState(), k, i;
+    if (path === 'state') return cb(null, clone(st));
+    if (path === 'code') { if (!st.is_local) return cb(mErr(403, 'pc_only', 'Only the PC can make a new code.')); st.setup_code = '731508'; st.setup_code_expires_in = 600; return cb(null, clone(st)); }
+    if (path === 'unlock') {
+      if (body.code !== '731508') return cb(mErr(403, 'bad_code', 'That code doesn’t match.'));
+      var me = { id: 'sdemo0tablet', name: body.name || 'iPad', owner: true, perms: st.perms.slice() };
+      st.needs_code = false; st.screens = [me];
+      return cb(null, { ok: true, key: 'demo-key-not-secret', screen: { id: me.id, name: me.name, perms: me.perms.slice() } });
+    }
+    if (path === 'save') {
+      var n = 0; for (k in body) if (body.hasOwnProperty(k)) n++;
+      if (n !== 1) return cb(mErr(400, 'bad_input', 'Send one setting at a time.'));
+      if (body.name) st.host.name = body.name;
+      if (body.modules) for (k in body.modules) for (i = 0; i < st.modules.length; i++) if (st.modules[i].id === k) st.modules[i].on = body.modules[k];
+      if (body.hasOwnProperty('weather')) {
+        var w = body.weather;
+        st.weather = !w ? { name: 'New York', region: 'New York, United States', lat: 40.71, lon: -74.01, source: 'default' }
+          : w.source === 'device' ? { name: '', region: '', lat: w.lat, lon: w.lon, source: 'device' }
+          : { name: w.name, region: w.region, lat: w.lat, lon: w.lon, source: 'search' };
+      }
+      var kc = mErr(503, 'no_keychain', 'This PC has no working keychain, so it can’t store that safely.');
+      if (!st.keychain && (body.calendar_url || (body.assistant && body.assistant.key))) return cb(kc);
+      if (body.hasOwnProperty('calendar_url')) {
+        if (body.calendar_url && /fail/.test(body.calendar_url)) return cb(mErr(400, 'not_ics', 'That link didn’t return a calendar.'));
+        st.calendar = { set: !!body.calendar_url };
+      }
+      if (body.macros) st.macros = body.macros.slice();
+      if (body.hasOwnProperty('autostart')) st.autostart = !!body.autostart;
+      if (body.modules && body.modules.hasOwnProperty('updates')) st.updates.on = !!body.modules.updates;
+      if (body.assistant) {
+        var a = body.assistant;
+        if (a.key && a.key.length < 20) return cb(mErr(400, 'bad_key', 'That key looks too short. Copy the whole key.'));
+        if ((a.provider === 'openai' || a.provider === 'anthropic') && !a.key && !st.assistant.key_set[a.provider]) return cb(mErr(400, 'key_missing', 'Add a key first.'));
+        if (a.model && !/^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/.test(a.model)) return cb(mErr(400, 'bad_model', 'model must be a model name'));
+        st.assistant.provider = a.provider;
+        st.assistant.model = a.provider === 'ollama' ? (a.model || st.assistant.detected.ollama.models[0]) : a.provider === 'openai' || a.provider === 'anthropic' ? a.model || '' : '';
+        st.assistant.cli = a.provider === 'cli' ? a.cli : undefined;
+        if (a.key) st.assistant.key_set[a.provider] = true;
+      }
+      return cb(null, clone(st));
+    }
+    if (path === 'update') {
+      if (!st.updates.on) return cb(mErr(409, 'updates_off', 'Turn on Updates first'));
+      if (body.op === 'auto') { st.updates.auto = !!body.auto; return cb(null, clone(st)); }
+      if (body.op === 'check') { st.updates.checked = Math.round(now() / 1000); st.updates.error = null; return cb(null, clone(st)); }
+      return cb(mErr(400, 'demo', 'The demo doesn’t update'));
+    }
+    if (path === 'calendar/validate' && !st.keychain) return cb(mErr(503, 'no_keychain', 'This PC has no working keychain, so it can’t store that safely.'));
+    if (path === 'calendar/validate') return /fail/.test(body.url)
+      ? cb(null, { ok: false, error: 'not_ics', message: 'That link answered 404. Copy it again from your calendar.' }) : cb(null, { ok: true, events: 14 });
+    if (path.indexOf('weather/search') === 0) {
+      var all = [{ id: 2267057, name: 'Lisbon', region: 'Lisbon, Portugal', country: 'PT', lat: 38.72, lon: -9.14 },
+        { id: 2735943, name: 'Porto', region: 'Porto, Portugal', country: 'PT', lat: 41.15, lon: -8.61 },
+        { id: 2988507, name: 'Paris', region: 'Île-de-France, France', country: 'FR', lat: 48.85, lon: 2.35 },
+        { id: 5746545, name: 'Portland', region: 'Oregon, United States', country: 'US', lat: 45.52, lon: -122.68 }];
+      var q = decodeURIComponent(path.split('q=')[1] || '').toLowerCase(), out = [];
+      for (var x = 0; x < all.length; x++) if (all[x].name.toLowerCase().indexOf(q) === 0) out.push(all[x]);
+      return cb(null, out);
+    }
+    if (path === 'pair/start') {
+      mockPairAt = now();
+      return cb(null, { code: '482913', qr_rows: DEMO_QR, url: 'http://192.168.1.20:8790/p#t=demo-not-a-token', address: 'http://192.168.1.20:8790/',
+        short: '192.168.1.20:8790', expires_in: 600, ask_first: mockAsk, approve: st.session !== 'local', first: !st.screens.length,
+        offer: 'demo' });
+    }
+    if (path.indexOf('pair/pending') === 0) {
+      for (var p = 0; p < mockPend.length; p++) if (!mockPend[p].ts) mockPend[p].ts = now() / 1000 - 4;
+      return cb(null, { pending: clone(mockPend), joined: clone(mockJoined), ask_first: mockAsk, live: true, offer: 'demo',
+        approve: st.session !== 'local' });
+    }
+    if (path === 'pair/stop') return cb(null, { ok: true });
+    if (path === 'pair/ask') { mockAsk = body.on === true; return cb(null, { ok: true, ask_first: mockAsk }); }
+    if (path === 'pair/dismiss') {
+      for (var d = 0; d < mockJoined.length; d++) if (mockJoined[d].id === body.id) {
+        if (body.undo === true) for (i = 0; i < st.screens.length; i++) if (st.screens[i].id === body.id) st.screens.splice(i, 1);
+        mockJoined.splice(d, 1); break;
+      }
+      return cb(null, { ok: true, joined: clone(mockJoined) });
+    }
+    if (path === 'pair/approve' || path === 'pair/decline') {
+      for (var r = 0; r < mockPend.length; r++) if (mockPend[r].id === body.id) {
+        var nm = mockPend[r].name; mockPend.splice(r, 1);
+        if (path === 'pair/approve') {
+          var first = !st.screens.length;
+          var sc = { id: 's' + body.id, name: nm, owner: first, perms: body.perms ? body.perms.slice() : (first ? st.perms : st.default_perms).slice() };
+          st.screens.push(sc); return cb(null, { ok: true, screen: clone(sc) });
+        }
+      }
+      return cb(null, { ok: true });
+    }
+    if (path === 'screens/perms') {
+      for (i = 0; i < st.screens.length; i++) if (st.screens[i].id === body.id) {
+        if (st.session !== 'local' && body.id === store('deck.sid') && body.perms.indexOf('admin') < 0) return cb(mErr(400, 'own_admin', 'This screen can’t remove its own Admin.'));
+        if (st.screens[i].kind === 'mcp') for (k = 0; k < body.perms.length; k++) if (body.perms[k] !== 'view' && body.perms[k] !== 'macros') return cb(mErr(400, 'bad_perms', 'An AI client can only have View and Macros.'));
+        st.screens[i].perms = body.perms.slice();
+      }
+      return cb(null, clone(st));
+    }
+    if (qs.auto === 'fail' && body && body.hasOwnProperty('autostart')) {
+      st.autostart = null; st.autostart_error = 'Task Scheduler refused the change (access denied)';
+      return cb(mErr(502, 'autostart_failed', 'Couldn’t confirm the autostart change: Task Scheduler refused the change (access denied)'));
+    }
+    if (path === 'finish') { st.setup_done = true; if (body.hasOwnProperty('autostart')) st.autostart = !!body.autostart; return cb(null, st.is_local ? { ok: true, app_url: '/app', dashboard_url: st.host.lan_url } : { ok: true, dashboard_url: st.host.lan_url }); }
+    cb(mErr(404, 'not_found', 'Not in the demo'));
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  boot();
+})();
+</script>
+</body>
+</html>

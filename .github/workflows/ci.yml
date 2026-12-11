@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tests on Windows and macOS, the pages' ES5 check, the page's connection logic, lint, and a secret scan.
+# Nothing here signs in anywhere or calls a paid API: OpenAI and Anthropic are mocked in the tests, Ollama too.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]       # the image the release builds on; macos-latest queues for hours
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      # headless and fake: no browser opens, no real PC input, no keychain prompt
+      STATSPAD_NO_BROWSER: "1"
+      STATSPAD_FAKE_PC: "1"
+      STATSPAD_KEYRING: "off"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "22"
+      - name: Install (from uv.lock)
+        run: uv sync --locked
+      - name: Unit tests
+        run: uv run python -m unittest discover -s tests -t . -v
+      - name: Pages are ES5 (Safari 9)
+        run: node tools/check_es5.js
+      - name: Page connection logic
+        run: node tools/test_connect.js
+
+  tray:
+    name: Tray app, cargo test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Rust toolchain (the runner's preinstalled rustup)
+        run: rustup show
+      - name: Stand-in for the server folder the app bundles (the real one is built by PyInstaller)
+        shell: bash
+        run: |
+          mkdir -p dist/sidecar/Statspad
+          touch dist/sidecar/Statspad/placeholder
+      - name: cargo test --locked
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: "3.11"
+      - name: pyflakes (the version pinned in uv.lock)
+        run: |
+          uv sync --locked --only-group dev
+          uv run --no-sync pyflakes statspad tools tests
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0          # the whole history, not only the last commit
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

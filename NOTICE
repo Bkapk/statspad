@@ -1,0 +1,67 @@
+Statspad
+Copyright (C) the Statspad maintainers
+
+Statspad is free software, licensed under the GNU Affero General Public
+License, version 3 or (at your option) any later version. See LICENSE.
+
+The "Statspad" name and logo are not licensed under the AGPL.
+See the trademark note in README.md.
+
+This product includes third-party software. The list and license of each
+component is in THIRD-PARTY-LICENSES.md; the full license texts ship with the
+app in THIRD-PARTY-LICENSES-FULL.txt (in its server folder). The notices below are reproduced as
+their licenses require.
+
+-----------------------------------------------------------------------
+yarl and propcache (Apache License 2.0)
+-----------------------------------------------------------------------
+   Copyright 2016-2021, Andrew Svetlov and aio-libs team
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+-----------------------------------------------------------------------
+ONNX Runtime (MIT)
+-----------------------------------------------------------------------
+Copyright (c) Microsoft Corporation.
+ONNX Runtime includes third-party components. Their notices are in
+onnxruntime's ThirdPartyNotices.txt, which ships with the app inside
+THIRD-PARTY-LICENSES-FULL.txt.
+
+-----------------------------------------------------------------------
+FreeType (via Pillow)
+-----------------------------------------------------------------------
+Portions of this software are copyright (C) 2026 The FreeType Project
+(www.freetype.org). All rights reserved.
+
+-----------------------------------------------------------------------
+Lithuanian pronunciation data (via piper-tts), CC BY 4.0
+-----------------------------------------------------------------------
+lt_kirciai.tsv is derived from two works released under the Creative
+Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/):
+
+  LIEPA corpus annotation - Vilnius University
+  (https://huggingface.co/datasets/meldynamics/liepa-tts)
+
+  g2p-lt-lexicon - Arunas Smaliukas
+  (https://github.com/svogunas/g2p-lt-lexicon)
+
+Changes made (by the piper-tts authors): the two sources were merged and
+re-encoded, with manual corrections.
+
+-----------------------------------------------------------------------
+Pronunciation rule tables (via piper-tts)
+-----------------------------------------------------------------------
+Contain material adapted from orthography2ipa (TigreGotico, Apache-2.0),
+Epitran (Copyright (c) 2016 David Mortensen, MIT) and Unicode CLDR
+(Copyright (c) 1991-2026 Unicode, Inc., Unicode License v3).

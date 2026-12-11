@@ -1,0 +1,6 @@
+# Shell scripts run on macOS and Linux: always LF, whatever core.autocrlf says.
+*.sh text eol=lf
+# app.html's CSP hashes its inline blocks as written; a browser reads CRLF as LF, so a CRLF copy would block them.
+web/*.html text eol=lf
+# grid.js is put inline in app.html and hashed with it: LF too.
+web/*.js text eol=lf

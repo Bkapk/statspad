@@ -1,0 +1,39 @@
+.venv/
+__pycache__/
+config.json
+.token
+*.log
+todo.json
+.assistant/
+*.tmp
+.deps-v*
+settings.json
+# data-folder files (keys, pairing, setup answers), in case STATSPAD_DATA points inside the repo
+/.secrets.json
+/pairing.json
+/setup.json
+/runtime.json
+/todo.json
+/settings.json
+voices/
+config.json.bak*
+logs/
+dist/
+build/
+*.egg-info/
+# signing keys and secrets never enter the repo (packaging/new-release-key.ps1 keeps the release key in the OS
+# credential store; docs/releasing.md has the one offline backup)
+*.key
+*.minisign
+*.pem
+*.p12
+*.pfx
+*.secret
+.env
+.env.*
+statspad-release-key*/
+# local agent and editor files
+CLAUDE.md
+.claude/
+.idea/
+.vscode/

@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "statspad"
+dynamic = ["version"]
+description = "A live companion screen for your PC: stats, media, volume, macros, weather, calendar and an assistant, in any tablet or phone browser on your network."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "psutil>=5.9",
+    "aiohttp>=3.9",
+    "certifi>=2024.2.2",             # CA bundle for HTTPS: the packaged Mac app has none of its own (statspad/net.py)
+    "Pillow>=13",
+    "icalendar>=6",
+    "recurring-ical-events>=3",
+    "numpy>=1.26",
+    "sounddevice>=0.4",
+    "nvidia-ml-py>=12",
+    "hidapi>=0.14",
+    "piper-tts>=1.2",
+    # Windows only: media session, speech, audio endpoints (COM)
+    "winrt-runtime>=2; sys_platform == 'win32'",
+    "winrt-Windows.Foundation>=2; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections>=2; sys_platform == 'win32'",
+    "winrt-Windows.Media.Control>=2; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=2; sys_platform == 'win32'",
+    "winrt-Windows.Media.SpeechSynthesis>=2; sys_platform == 'win32'",
+    "pycaw>=20240210; sys_platform == 'win32'",
+    "comtypes>=1.2; sys_platform == 'win32'",
+    # macOS only: the Remote trackpad (Quartz events) and its Accessibility check
+    "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+    "pyobjc-framework-ApplicationServices>=10; sys_platform == 'darwin'",
+    "zeroconf>=0.136",
+    "keyring>=25",
+    "segno>=1.6",
+]
+
+[project.scripts]
+statspad = "statspad.cli:main"
+
+[dependency-groups]
+dev = ["pyflakes==4.1.0; python_version >= '3.11'"]     # CI's lint (on 3.11), pinned; uv.lock has its hash
+# The installers (packaging/, docs/releasing.md): PyInstaller onedir, pinned; uv.lock has the hashes
+build = ["pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.11"]
+
+[tool.hatch.version]
+path = "statspad/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["statspad"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"web" = "statspad/web"
+
+[tool.hatch.build.targets.sdist]
+include = ["statspad", "web", "tests", "tools", "README.md", "pyproject.toml"]

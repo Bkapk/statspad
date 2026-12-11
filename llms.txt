@@ -1,0 +1,32 @@
+# Statspad
+
+> A PC dashboard for an old tablet: live stats, macro buttons, now playing, weather, markets, calendar, to-dos, an
+> AI assistant (Statsy) and a night clock, served by one small Python server on a Windows PC and shown in a tablet's
+> browser on the home network (strict ES5 pages, written for older Safari). No account for the dashboard, no
+> telemetry; LAN only; secrets stay in the OS keychain.
+
+Statsy answers through Ollama (local), OpenAI or Anthropic (the user's own key), or an installed Claude Code / Codex
+CLI. An optional MCP server (`statspad mcp`, stdio) gives AI apps on the same PC a few read-and-press tools.
+
+## Docs
+
+- [README](README.md): what it is, quick start, privacy (what goes where), FAQ
+- [Getting started](docs/getting-started.md), [Install](docs/install.md): from install to a paired tablet, per OS
+- [Pairing and troubleshooting](docs/pairing.md): screens, permissions, finding the PC, the connection doctor
+- [Security model](docs/security.md), [Architecture](docs/architecture.md), [FAQ](docs/faq.md)
+- [Manual](docs/manual.md): every page, setting and config key, the assistant, checks
+- [AI clients (MCP)](docs/mcp.md): turning it on, pairing, tools, client config for Claude Desktop, Claude Code and Cursor
+- [Writing a module](docs/modules.md): the module manifest, lifecycle, permissions and tests
+- [Platforms](docs/platforms.md): Windows and macOS support, autostart, the OS adapter boundary
+- [Device test](docs/device-test.md): the manual checklist on real hardware, in stages (one screen, a Mac as the PC, two screens)
+
+## Contributing
+
+- [AGENTS.md](AGENTS.md): hard rules, layout, how to run the tests, the module guard
+- [Config defaults](statspad/config.example.json): every `config.json` key and its default
+
+## Optional
+
+- [Module registry](statspad/modules.py): what each module owns
+- [Permission table](statspad/access.py): which screen permission each message needs
+- [Statsy providers](statspad/providers.py): the Ollama, OpenAI and Anthropic adapters

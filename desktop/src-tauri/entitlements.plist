@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Statspad.app's entitlements (tauri.conf.json bundle.macOS.entitlements), for its hardened runtime: under it,
+     without them, macOS refuses the microphone and AppleScript to the app and the server inside it. Releases are
+     signed ad hoc and not notarized, so the hardened runtime brings no Gatekeeper benefit yet; it stays on so the
+     app tested on a Mac already runs the way a notarized build would have to (docs/releasing.md, Developer ID).
+     No sandbox: the server reads this Mac's stats and serves the iPad on the local network. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>

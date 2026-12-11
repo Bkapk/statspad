@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Merged by Tauri into Statspad.app's own Info.plist (macOS only). The server runs inside the app (Resources/server),
+     so macOS asks for these permissions in Statspad's name, with the text below. -->
+<plist version="1.0">
+<dict>
+	<!-- a menu bar app: no Dock icon and no app menu, also before the app has started (main.rs sets the same) -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Statspad uses the microphone only when you ask Statsy, the assistant, something with this Mac's microphone.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Statspad reads and controls the volume and what Music or Spotify is playing, so your iPad can show and change them.</string>
+</dict>
+</plist>

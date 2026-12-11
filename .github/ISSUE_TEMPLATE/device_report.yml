@@ -1,0 +1,40 @@
+name: Device report
+description: Tell us how Statspad runs on your PC or tablet
+labels: [device report]
+body:
+  - type: markdown
+    attributes:
+      value: Reports from real devices help us say honestly what works where. Thank you.
+  - type: input
+    id: tablet
+    attributes:
+      label: Tablet or screen
+      placeholder: e.g. iPad mini (1st gen), iOS 9.3.5
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: e.g. Safari, Add to Home Screen
+  - type: input
+    id: pc
+    attributes:
+      label: PC and operating system
+      placeholder: e.g. Windows 11 desktop, macOS 15 MacBook Air
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Statspad version
+      description: The output of `statspad version`.
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      description: Pairing, pages, media, volume, Remote, voice, ...
+  - type: textarea
+    id: broken
+    attributes:
+      label: What doesn't work or looks wrong

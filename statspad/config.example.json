@@ -1,0 +1,35 @@
+{
+  "port": 8790,
+  "lhm_url": "http://127.0.0.1:8085/data.json",
+  "location": {"name": "New York", "lat": 40.7128, "lon": -74.006},
+  "markets": [
+    {"symbol": "NVDA",  "label": "NVIDIA"},
+    {"symbol": "TTWO",  "label": "Take-Two"},
+    {"symbol": "VOO",   "label": "S&P 500 ETF"},
+    {"symbol": "EUR=X", "label": "USD/EUR"}
+  ],
+  "calendar_url": "",
+  "pages": ["home", "media", "assistant", "glance", "clock"],
+  "clock": {"idle_minutes": 0},
+  "usage": {"claude": true, "claude_probe_minutes": 15, "codex": true},
+  "assistant": {
+    "enabled": true,
+    "model": "sonnet",
+    "timeout": 90,
+    "actions": ["prev", "play_pause", "next", "vol_down", "vol_up", "mute", "lock"]
+  },
+  "actions": [
+    {"id": "prev",       "label": "Previous",     "group": "Media",     "icon": "prev",     "type": "media",  "key": "prev"},
+    {"id": "play_pause", "label": "Play / Pause", "group": "Media",     "icon": "play",     "type": "media",  "key": "play_pause"},
+    {"id": "next",       "label": "Next",         "group": "Media",     "icon": "next",     "type": "media",  "key": "next"},
+    {"id": "vol_down",   "label": "Volume Down",  "group": "Media",     "icon": "vol_down", "type": "volume", "key": "down"},
+    {"id": "vol_up",     "label": "Volume Up",    "group": "Media",     "icon": "vol_up",   "type": "volume", "key": "up"},
+    {"id": "mute",       "label": "Mute",         "group": "Media",     "icon": "mute",     "type": "volume", "key": "mute"},
+    {"id": "notepad",    "label": "Notepad",      "group": "Apps",      "icon": "app",      "type": "launch", "path": "notepad.exe", "args": []},
+    {"id": "explorer",   "label": "Explorer",     "group": "Apps",      "icon": "folder",   "type": "launch", "path": "explorer.exe", "args": []},
+    {"id": "terminal",   "label": "Terminal",     "group": "Apps",      "icon": "terminal", "type": "launch", "path": "wt.exe", "args": []},
+    {"id": "taskmgr",    "label": "Task Manager", "group": "Shortcuts", "icon": "activity", "type": "hotkey", "keys": "ctrl+shift+esc"},
+    {"id": "snip",       "label": "Screenshot",   "group": "Shortcuts", "icon": "screenshot", "type": "hotkey", "keys": "win+shift+s"},
+    {"id": "lock",       "label": "Lock PC",      "group": "Shortcuts", "icon": "lock",     "type": "lock"}
+  ]
+}

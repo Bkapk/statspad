@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Statspad doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't paste keys, codes, calendar links or your PC's address.
+        For a security problem, see SECURITY.md instead of opening an issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Statspad version
+      description: The output of `statspad version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: PC operating system
+      options: [Windows 11, Windows 10, macOS, Linux, Other]
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen (tablet or browser)
+      placeholder: e.g. iPad mini 2, iOS 12, Safari
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of statspad.log in the data folder, with anything private removed.
+      render: text
