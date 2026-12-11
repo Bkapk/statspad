@@ -18,14 +18,7 @@ System stats, media controls and a remote trackpad in the tablet's browser, over
   <a href="docs/privacy.md">Privacy</a>
 </p>
 
-<p align="center"><sub>Free. Windows 10 or 11, 64-bit, and macOS 14 or newer on Apple
-silicon. The Windows installer isn't code-signed yet, so SmartScreen will
-warn: <a href="docs/install.md#windows-the-installer">how to check the file</a>. On Windows it needs
-<a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/">Microsoft Edge WebView2</a>, which the
-installer doesn't add. The Mac app is signed with a stable self-signed identity (not an Apple Developer ID).
-macOS still warns on first open. The identity stays the same across updates, so keychain and permission grants should
-no longer need to be given again after each update:
-<a href="docs/install.md#macos">installing the .dmg</a>.</sub></p>
+<p align="center"><sub>Free · Windows 10 or 11, 64-bit · macOS 14+ on Apple silicon · <a href="docs/install.md">install notes</a> (first-run warnings)</sub></p>
 
 <p align="center">
   <picture>
@@ -47,102 +40,56 @@ computer. In this README, "the PC" means the Windows PC or Mac that runs Statspa
 
 <table>
 <tr>
-<td width="50%" valign="top">
+<td width="33%" valign="top">
 <img src="docs/press/icons/feature-system-stats.svg" width="40" height="40" alt=""><br>
 <b>System stats</b><br>
 CPU per thread, memory, network and disks, about once a second.
 </td>
-<td width="50%" valign="top">
-<img src="docs/press/icons/feature-gpu.svg" width="40" height="40" alt=""><br>
-<b>GPU</b><br>
-Load, temperature and VRAM on NVIDIA cards; other cards through LibreHardwareMonitor. Windows.
-</td>
-</tr>
-<tr>
-<td valign="top">
+<td width="33%" valign="top">
 <img src="docs/press/icons/feature-now-playing.svg" width="40" height="40" alt=""><br>
 <b>Now playing</b><br>
-Artwork, play/pause and skip. On Windows: Spotify, a browser tab and other apps that report playback to Windows. On a Mac: Spotify and Music.
+Artwork, play/pause and skip. Windows: Spotify, browser tabs and other apps that report playback. Mac: Spotify and Music.
 </td>
-<td valign="top">
+<td width="33%" valign="top">
 <img src="docs/press/icons/feature-volume-output.svg" width="40" height="40" alt=""><br>
 <b>Volume and output</b><br>
 Set the volume and mute. On Windows, also switch between speakers and headphones.
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="33%" valign="top">
+<img src="docs/press/icons/feature-remote-trackpad.svg" width="40" height="40" alt=""><br>
+<b>Remote trackpad</b><br>
+Move the pointer, click, scroll and type. Off until you switch it on, and off again after 2 idle minutes by default. On a Mac, it asks for Accessibility permission.
+</td>
+<td width="33%" valign="top">
 <img src="docs/press/icons/feature-macro-buttons.svg" width="40" height="40" alt=""><br>
 <b>Macro buttons</b><br>
 Hotkeys, app launches, media keys and Lock PC. The PC runs only actions from your own config. Windows.
 </td>
-<td valign="top">
-<img src="docs/press/icons/feature-remote-trackpad.svg" width="40" height="40" alt=""><br>
-<b>Remote trackpad</b><br>
-Move the pointer, click, scroll and type. Off until you switch it on; turns itself off after 2 idle minutes by default. On a Mac, it asks for Accessibility permission.
-</td>
-</tr>
-<tr>
-<td valign="top">
+<td width="33%" valign="top">
 <img src="docs/press/icons/feature-statsy.svg" width="40" height="40" alt=""><br>
 <b>Statsy, the assistant</b><br>
 Type or talk. Bring your own AI: Ollama on the PC, your OpenAI or Anthropic key, or Claude Code or Codex.
 </td>
-<td valign="top">
-<img src="docs/press/icons/feature-weather.svg" width="40" height="40" alt=""><br>
-<b>Weather</b><br>
-Now, the next 10 hours and 7 days. The theme can follow sunrise and sunset.
-</td>
-</tr>
-<tr>
-<td valign="top">
-<img src="docs/press/icons/feature-calendar-todos.svg" width="40" height="40" alt=""><br>
-<b>Calendar and to-dos</b><br>
-Events from a private Google, iCloud or Outlook calendar link, and a to-do list kept on the PC.
-</td>
-<td valign="top">
-<img src="docs/press/icons/feature-windows-clipboard.svg" width="40" height="40" alt=""><br>
-<b>Windows and clipboard</b><br>
-Bring an open window to the front, or send text to and from the clipboard (off until you turn it on). Windows.
-</td>
-</tr>
-<tr>
-<td valign="top">
-<img src="docs/press/icons/feature-batteries.svg" width="40" height="40" alt=""><br>
-<b>Device batteries</b><br>
-Battery levels for Logitech mice and keyboards and the DualSense controller. Windows.
-</td>
-<td valign="top">
-<img src="docs/press/icons/feature-clock.svg" width="40" height="40" alt=""><br>
-<b>Night clock</b><br>
-Analog or digital, warm and dim after sunset, shifting a few pixels each minute against burn-in.
-</td>
-</tr>
-<tr>
-<td valign="top">
-<img src="docs/press/icons/feature-home-layout.svg" width="40" height="40" alt=""><br>
-<b>Your own Home layout</b><br>
-Arrange each screen's Home in the app on the PC. Tablets get landscape and portrait layouts, phones one of their own.
-</td>
-<td valign="top">
-<img src="docs/press/icons/feature-modules.svg" width="40" height="40" alt=""><br>
-<b>Modules</b><br>
-Each feature is a module. Switch one off and it does no work at all.
-</td>
-</tr>
-<tr>
-<td valign="top">
-<img src="docs/press/icons/feature-pairing.svg" width="40" height="40" alt=""><br>
-<b>Pairing</b><br>
-Scan a QR code on the PC. The first screen needs your OK there. Each screen gets its own key and permissions.
-</td>
-<td valign="top">
-<img src="docs/press/icons/feature-privacy.svg" width="40" height="40" alt=""><br>
-<b>Privacy</b><br>
-No telemetry or analytics. The dashboard needs no account. By default the PC answers your local network and Tailscale, and refuses public addresses.
-</td>
 </tr>
 </table>
+
+<details>
+<summary>All features</summary>
+
+- **GPU:** load, temperature and VRAM on NVIDIA cards; other cards through LibreHardwareMonitor. Windows.
+- **Weather:** now, the next 10 hours and 7 days. The theme can follow sunrise and sunset.
+- **Calendar and to-dos:** events from a private Google, iCloud or Outlook calendar link, and a to-do list kept on the PC.
+- **Windows and clipboard:** bring an open window to the front, or send text to and from the clipboard (off until you turn it on). Windows.
+- **Device batteries:** battery levels for Logitech mice and keyboards and the DualSense controller. Windows.
+- **Night clock:** analog or digital, warm and dim after sunset, shifting a few pixels each minute against burn-in.
+- **Your own Home layout:** arrange each screen's Home in the app on the PC. Tablets get landscape and portrait layouts, phones one of their own.
+- **Modules:** each feature is a module. Switch one off and it does no work at all.
+- **Pairing:** scan a QR code on the PC. The first screen needs your OK there. Each screen gets its own key and permissions.
+- **Privacy:** no telemetry or analytics. The dashboard needs no account. By default the PC answers your local network and Tailscale, and refuses public addresses.
+
+</details>
 
 Every page comes in light and dark. Which features run on Windows and which on a Mac: [Where it runs](#where-it-runs).
 The full list, and how Statspad compares with similar tools:
@@ -212,7 +159,8 @@ WebView2, which the installer doesn't add; Windows 11 and updated Windows 10 usu
 
 1. **Install.** From the [latest release](https://github.com/Bkapk/statspad/releases/latest):
    - **Windows:** download the `Statspad-Setup-X.Y.Z.exe` installer and run it. It installs for your user only, with no admin
-     rights. Windows may say *Windows protected your PC*: click **More info**, then **Run anyway**.
+     rights. The installer isn't code-signed yet, so Windows may say *Windows protected your PC*: click **More info**,
+     then **Run anyway**.
      [How to check the file first](docs/install.md#windows-the-installer).
    - **Mac:** download the `.dmg` (`Statspad-X.Y.Z-aarch64.dmg`), open it and drag Statspad to Applications. The app is
      signed with a stable self-signed identity (not an Apple Developer ID). macOS still warns on first open. The
@@ -260,16 +208,49 @@ Details and troubleshooting: [docs/pairing.md](docs/pairing.md).
 
 ## Screenshots
 
-All from `statspad demo`, with made-up data.
+Made-up data from `statspad demo`: songs, places and numbers are invented. They follow your light or dark theme.
 
-| | Light | Dark |
-|---|---|---|
-| **Tablet-sized demo** | <img src="docs/screenshots/home-light-ipad.png" width="380" alt="Home in a tablet-sized demo, landscape, light theme"> | <img src="docs/screenshots/home-dark-ipad.png" width="380" alt="Home in a tablet-sized demo, landscape, dark theme"> |
-| **Phone-sized demo** | <img src="docs/screenshots/home-light-phone.png" width="180" alt="Home in a phone-sized demo, light theme"> | <img src="docs/screenshots/home-dark-phone.png" width="180" alt="Home in a phone-sized demo, dark theme"> |
-| **PC app: Home layout** | <img src="docs/screenshots/app-layout-light.png" width="380" alt="The Statspad app on the PC: the Home layout editor for a paired tablet, light theme, demo"> | <img src="docs/screenshots/app-layout-dark.png" width="380" alt="The Statspad app on the PC: the Home layout editor for a paired tablet, dark theme, demo"> |
-| **PC app: Pair** | <img src="docs/screenshots/app-pair-light.png" width="380" alt="The Statspad app on the PC: Pair a new device, with a sample QR code and a 6-digit code, light theme, demo"> | <img src="docs/screenshots/app-pair-dark.png" width="380" alt="The Statspad app on the PC: Pair a new device, with a sample QR code and a 6-digit code, dark theme, demo"> |
-
-The QR codes, 6-digit codes and addresses in the Pair shots are samples from the demo.
+<table>
+<tr>
+<td width="33%" align="center" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-home-ipad-dark.png">
+  <img src="docs/screenshots/v2-home-ipad-light.png" width="240" alt="Statspad Home on a tablet in landscape, with demo data: now playing with cover art, system stats, volume, weather, markets, to-dos, open windows and device batteries">
+</picture><br>
+<sub>Home</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-now-playing-ipad-dark.png">
+  <img src="docs/screenshots/v2-now-playing-ipad-light.png" width="240" alt="The Now Playing screen on a tablet, with demo data: cover art, track title, progress bar, skip and play/pause, and quieter, mute and louder buttons">
+</picture><br>
+<sub>Now playing</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-system-ipad-dark.png">
+  <img src="docs/screenshots/v2-system-ipad-light.png" width="240" alt="The System screen on a tablet, with demo data: CPU, memory, GPU, network and disks, with buttons for media, apps and shortcuts">
+</picture><br>
+<sub>System</sub>
+</td>
+</tr>
+<tr>
+<td align="center" valign="middle">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/v2-remote-phone-dark.png">
+  <img src="docs/screenshots/v2-remote-phone-light.png" width="160" alt="The Remote screen on a phone, with demo data: a trackpad area, left and right click buttons and a box to type text on the PC">
+</picture><br>
+<sub>Remote, on a phone</sub>
+</td>
+<td colspan="2" align="center" valign="middle">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-layout-dark.png">
+  <img src="docs/screenshots/app-layout-light.png" width="500" alt="The Statspad app on the PC, demo data: the Home layout editor for a paired tablet">
+</picture><br>
+<sub>The PC app: arrange each screen's Home</sub>
+</td>
+</tr>
+</table>
 
 Every page at tablet and laptop sizes: [docs/screenshots](docs/screenshots/).
 
