@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Android: Statspad installs as a real app in Chrome 158 or newer. Scan the PC's QR code, tap *Get the app*, then
+  *Install*, open it from its icon and tap *Allow*: it pairs by itself and runs full screen. The app's page comes from
+  go.statspad.app; the PC's data still goes only between the PC and the screen. iPad, iPhone and other browsers work
+  as before.
+
 ## [0.9.2] - 2026-12-11
 
 ### Changed

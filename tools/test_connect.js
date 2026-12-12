@@ -202,4 +202,15 @@ eq(CC.parseAddr('[fe80::1]:8790', 80), { host: 'fe80::1', port: 8790 });
 eq(CC.parseAddr('bad host!', 8790), null);
 eq(CC.parseAddr('1.2.3.4:99999', 8790), null);
 
+// the installable app: its PC is at a private address and port, and the pairing link survives the hand-over
+eq(CC.appAddr('192.168.1.20:8790'), { host: '192.168.1.20', port: 8790 });
+['8.8.8.8:80', '100.64.1.2:8790', 'pc.local:8790', '192.168.1.20', '192.168.1.20:0', '192.168.1.20:70000', '192.168.1.999:80', '', null].forEach(function (v) {
+  eq(CC.appAddr(v), null, String(v));
+});
+var TOK = 'A'.repeat(22), LINK = CC.parseHash('#t=' + TOK + '&a=10.0.0.5&n=statspad-pc.local&id=0123456789abcdef');
+eq(JSON.stringify(CC.parseHash(CC.appHash('192.168.1.20:8790', LINK))), JSON.stringify(dict({ at: '192.168.1.20:8790' }, LINK)));
+eq(CC.parseHash(CC.appHash('192.168.1.20:8790', { pair: '123456' })), { at: '192.168.1.20:8790', pair: '123456' });
+eq(CC.parseHash(CC.appHash('192.168.1.20:8790', null)), { at: '192.168.1.20:8790' });
+eq(CC.parseHash('#at=evil.example:80'), {});
+
 console.log('connect-core OK (' + n + ' checks)');

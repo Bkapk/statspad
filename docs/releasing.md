@@ -238,6 +238,21 @@ reads every change to the workflow. `release_check.py --latest`
 also refuses an installer or archive larger than the app downloads (256 MB, `MAX_DOWNLOAD` in `updates.rs`). The
 secrets are only ever passed as environment variables and never printed.
 
+## The Android app's page (go.statspad.app)
+
+The installable Android app is `web/index.html`, built by `tools/build_app.py` and served by GitHub Pages from the
+`gh-pages` branch. It updates apart from the PC, so it must keep working with older Statspad versions: release the PC
+side first, and don't remove a message or route the page of an installed app may still use.
+
+1. `node tools/android_app_check.js` passes.
+2. `python tools/build_app.py <empty folder>`, and make that folder the whole content of `gh-pages`. Nothing else
+   belongs there: every page on go.statspad.app can read the screens' keys.
+3. Open go.statspad.app on an Android device and check that an installed app still connects.
+
+Installed apps and their pairings belong to this address. If the domain is ever lost, someone else's page could use
+them: keep it on auto-renew, with two-factor sign-in at the registrar, Cloudflare and GitHub, and verify the domain
+in GitHub's Pages settings so no other repository can claim it.
+
 ## Building by hand
 
 Windows (needs uv, Rust, Node.js; Tauri downloads NSIS on the first build):

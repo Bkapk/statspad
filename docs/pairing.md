@@ -40,6 +40,11 @@ the PC for a device you don't know.
 **Tip:** on a tablet, add Statspad to the Home Screen first (Safari: Share → Add to Home Screen) and pair from
 there. A Home Screen app can keep its own storage, separate from the browser's.
 
+**On Android** (Chrome 158 or newer) the QR code offers the Statspad app, and the one-time link goes along with it: tap
+*Get the app*, *Install*, then open it from its icon and tap *Allow*. *Use this browser* pairs the tab instead. If the
+app says Chrome blocks it from your home network, open Chrome's *Settings › Site settings › All sites ›
+go.statspad.app* and allow local network access.
+
 ## Permissions
 
 Each screen has its own permissions, checked on the PC for every message and request:

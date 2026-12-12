@@ -24,6 +24,14 @@ questions are: who can connect, what each screen may do, and what can reach the 
   other origin, a public address or port 8765 read only "statspad" and the version, as before. The page trusts the
   new address only after that proof, and then moves its key there in the URL fragment (`#k=`), which never reaches
   a server or a log. Everything past `/hello` still needs the screen's own sign-in.
+- **The Android app's page.** Chrome installs only HTTPS pages, so the app is the same dashboard page served from
+  `https://go.statspad.app`. The server accepts that one origin, spelled exactly, and only for what a screen needs:
+  `/hello`, pairing (`/pair`, `/pair/link`, `/pair/wait`), `/ws`, and the ticketed pictures and sounds. Setup, the app
+  page and the PC-only commands refuse it. It has to pair and sign in like any other screen. The page talks only to
+  private addresses (10.x, 172.16-31.x, 192.168.x), runs only its own script (a Content-Security-Policy with a hash)
+  and refuses to run in a frame. **What you trust:** whoever controls go.statspad.app could change that page and act as
+  any screen paired through the app, within that screen's permissions. A screen that pairs in the browser doesn't
+  depend on it. The traffic to the PC is plain http on your network, as for every screen.
 - **Only paired screens.** Stats, data and controls need a paired screen's sign-in. Without one, a browser on your
   network gets the page itself, pairing, setup (with its code, see below) and `/hello`, which names the PC so a
   screen can find it again.

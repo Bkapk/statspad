@@ -28,6 +28,13 @@ operating system's location service, not through Statspad.
 
 Codex usage is read from the Codex CLI's log files on the PC. Nothing is sent for it.
 
+### The Android app
+
+The installable Android app's page comes from go.statspad.app, hosted on GitHub Pages. Installing or opening it asks
+that site for the page's files, so GitHub sees the device's IP address, as with any website; installing also involves
+Chrome and Google. The page sends nothing about you or the PC there: stats, the pairing link and the screen's key go
+only between the device and your PC. Don't want that? Choose *Use this browser*: the page then comes from your PC.
+
 ### Updates
 
 The installed app checks shortly after it starts and then every 6 hours. A newer version is downloaded and checked

@@ -32,7 +32,8 @@ signed in on the PC. The provider may charge you for what Statsy asks. Statspad 
 **Does it need the internet?**
 The dashboard doesn't: it loads from your PC over your home network. Some optional features make requests from the
 PC: the weather forecast, your calendar link, markets, AI usage limits, and Statsy unless you use a local model. The
-README lists [what goes where](../README.md#privacy).
+README lists [what goes where](../README.md#privacy). The Android app loads its page from go.statspad.app, keeps a copy
+on the device and opens from that when the internet is down.
 
 **Can I use it away from home?**
 It answers only addresses on your own network, plus Tailscale's range, so a tablet on your tailnet can connect.

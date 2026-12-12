@@ -4,7 +4,8 @@
 - Network guard (every request): only addresses that aren't on the public internet (your LAN, loopback, link-local,
   Tailscale's 100.64/10) unless "allow_public": true in config.json; the Host header must be an IP address,
   localhost or one of this PC's own names (stops DNS rebinding); WebSocket, POST and PC-admin requests that carry
-  an Origin must come from the same host they were sent to.
+  an Origin must come from the same host they were sent to, or from the installable Android app's page (APP_ORIGIN),
+  which may use only the routes in APP_PATHS.
 - /hello: public facts the screen uses to find this PC again (device ID, name, version, addresses, capabilities).
   No secrets. Readable cross-origin only by a Statspad page (IP or .local origin, same port), so a page loaded from
   an old address can probe new ones; with a screen id and a nonce it also proves it is the paired PC.
@@ -30,6 +31,11 @@ from aiohttp import WSMsgType, web
 from . import __version__, modules, pairing, ports
 
 NO_STORE = {"Cache-Control": "no-store"}
+# The installable Android app: web/index.html, served over HTTPS from here (tools/build_app.py). Chrome installs only
+# HTTPS pages, and lets this one reach the PC's plain http address once the user allows "local network". Its page may
+# use exactly the routes a screen needs; pairing and sign-in are the same as for any other screen.
+APP_ORIGIN = "https://go.statspad.app"
+APP_PATHS = frozenset({"/hello", "/ws", "/pair", "/pair/link", "/pair/wait", "/art", "/winicon", "/tts"})
 AUTH_WAIT = 5                    # s a new WebSocket has to sign in
 
 # What each WebSocket message needs once signed in. Default deny: a type that isn't listed (including "auth",
@@ -152,6 +158,11 @@ def origin_ok(req):
     return u.scheme in ("http", "https") and u.netloc.lower() == (req.host or "").lower()
 
 
+def from_app(req):
+    """A request from the installable app's page, for a route it may use."""
+    return req.headers.get("Origin") == APP_ORIGIN and req.path in APP_PATHS
+
+
 @web.middleware
 async def guard(req, handler):
     app = req.app
@@ -159,6 +170,19 @@ async def guard(req, handler):
         return web.Response(status=403, text="Statspad only answers on your local network.", headers=NO_STORE)
     if not host_ok(app, req.host):
         return web.Response(status=403, text="Unknown host name.", headers=NO_STORE)
+    if from_app(req):
+        cors = {"Access-Control-Allow-Origin": APP_ORIGIN, "Vary": "Origin"}
+        if req.method == "OPTIONS":                        # the preflight for its JSON posts
+            return web.Response(status=204, headers=dict(cors, **{"Access-Control-Allow-Methods": "GET, POST",
+                                                                  "Access-Control-Allow-Headers": "Content-Type"}))
+        try:
+            res = await handler(req)
+        except web.HTTPException as e:
+            e.headers.update(cors)
+            raise
+        if not res.prepared:                               # a WebSocket has already sent its headers
+            res.headers.update(cors)
+        return res
     if (req.method != "GET" or req.path == "/ws" or req.path.startswith("/pc/")) and not origin_ok(req):
         return web.Response(status=403, text="Cross-site request refused.", headers=NO_STORE)
     return await handler(req)
@@ -215,10 +239,12 @@ def own_host(req, name, port):
 def ladder_origin(req):
     """CORS only for the reconnect ladder: a page served by a Statspad from a LAN IP address or a .local name, on this
     port or one a Statspad page may have been saved on (8790-8799 and the ports this PC moved away from:
-    ports.ladder_ports). Any other site (a public IP included) gets nothing it can read."""
+    ports.ladder_ports), or the installable app (APP_ORIGIN). Any other site (a public IP included) gets nothing it can read."""
     o = req.headers.get("Origin")
     if not o:
         return None
+    if o == APP_ORIGIN:
+        return o
     u = urlsplit(o)
     if u.scheme in ("http", "https") and u.netloc.lower() == (req.host or "").lower():
         return o                                       # this PC's own page (some browsers send Origin same-origin)

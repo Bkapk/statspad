@@ -323,10 +323,12 @@ canvas { display: block; width: 100%; }
 #dpair { display: none; }
 #dsec.herepc #dpair { display: block; }
 #sheet #pmsg, #sheet #dmsg { margin: 12px 0 0; min-height: 20px; }
-#psec, #dsec { display: none; }
+#psec, #dsec, #paddr { display: none; }
+.app #sheet #paddr { display: block; margin: 0 0 10px; }
+.app #sheet #psec.bylink #paddr { display: none; }
 #sheet.pair #psec, #sheet.doctor #dsec { display: block; }
 /* paired by the PC's link: no code to type, only where it stands (and the check digits, when the PC must approve) */
-#psec.bylink #tok, #psec.bylink #pname, #psec.bylink #go { display: none; }
+#psec.bylink #paddr, #psec.bylink #tok, #psec.bylink #pname, #psec.bylink #go { display: none; }
 #psec.bylink #pmsg { font-size: 19px; line-height: 1.4; color: #fff; }
 #psec.bylink #pmsg b { display: block; font-size: 44px; font-weight: 700; letter-spacing: 8px; margin: 6px 0 2px; }
 .light #psec.bylink #pmsg { color: #000; }
@@ -1846,6 +1848,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   <div class="card" id="psec">
     <h2>Pair with your PC</h2>
     <p id="pnote">On the PC, open Statspad and choose <b>Pair a new device</b>. Scan its code with the camera, or enter the 6 digits shown under it.</p>
+    <input id="paddr" class="fld" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="PC address" placeholder="PC address, e.g. 192.168.1.20:8790">
     <input id="tok" type="tel" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="7" placeholder="6-digit code">
     <input id="pname" class="fld" type="text" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Name for this screen">
     <button id="go" type="button">Pair</button>
@@ -1901,6 +1904,13 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   }
 
   function $(id) { return document.getElementById(id); }
+  /* The installable Android app is this same page, served over HTTPS from APP_AT (statspad/access.py APP_ORIGIN): Chrome
+     installs only HTTPS pages. There the PC is somewhere else, at PC; everywhere else the PC served this page. */
+  var APP_AT = 'https://go.statspad.app', APP = location.origin === APP_AT;
+  if (APP && window.top !== window.self) { return; }        /* never inside another site's frame */
+  var PC = { host: location.hostname.replace(/^\[|\]$/g, ''), port: +location.port || 80 };
+  function pcAt() { return APP ? PC.host + ':' + PC.port : location.host; }
+  function pcUrl(path) { return (APP ? 'http://' + pcAt() : '') + path; }
   function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k); } if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} return null; }
   function setText(el, s) { if (el.textContent !== s) { el.textContent = s; } }
   function setHtml(el, s) { if (el.deckHtml !== s) { el.deckHtml = s; el.innerHTML = s; } }  /* skips identical writes: no reflow */
@@ -2495,7 +2505,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       var open = '<div class="tw" data-tap="gopage" data-p="media" role="button" aria-label="Open Now Playing"';
       function cover(a) {
         return '<div class="mart flex center jc"' + (a ? ' style="width:' + a + 'px;height:' + a + 'px"' : '') + '>' + svg('note') +
-          (on && m.art ? '<img alt="" src="/art?t=' + encodeURIComponent(ticket) + '&k=' + encodeURIComponent(m.art) + '">' : '') + '</div>';
+          (on && m.art ? '<img alt="" ' + pcSrc('/art?t=' + encodeURIComponent(ticket) + '&k=' + encodeURIComponent(m.art)) + '>' : '') + '</div>';
       }
       function trans(st) {
         return '<div class="mtr flex center' + (on ? '' : ' off') + '"' + (st ? ' style="' + st + '"' : '') + '><span class="flex center jc' + (on && m.can_prev ? '' : ' no') + '" data-tap="mprev" role="button" aria-label="Previous">' + svg('back') +
@@ -2897,11 +2907,56 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   function hasButton(id) { for (var i = 0; i < buttons.length; i++) { if (buttons[i].id === id) { return true; } } return false; }
   function curOutput() { var o = audio ? audio.outputs : [], i; for (i = 0; i < o.length; i++) { if (o[i]['default']) { return o[i]; } } return o[0] || null; }
   function outIcon(o) { var n = o ? o.name.toLowerCase() : ''; return /head|ear|airpod|buds|hands/.test(n) ? 'headphones' : /display|hdmi|monitor|tv|ultrafine|nvidia/.test(n) ? 'display' : 'speaker'; }
+  /* Pictures and sound from the PC. An HTTPS page can't show an http <img> or <audio>, so the app fetches them and shows
+     the copy: markup says data-pc, and fillPic puts the picture in. */
+  function pcSrc(path) { return APP ? 'data-pc="' + path + '"' : 'src="' + path + '"'; }
+  function pcBlob(path, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', pcUrl(path), true); x.responseType = 'blob'; x.timeout = 8000;
+    x.onload = function () { cb(x.status === 200 ? URL.createObjectURL(x.response) : null); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send();
+  }
+  var pics = {}, picN = 0;                    /* path -> {url} or {wait: [callbacks]}; a path has the session's ticket */
+  function pcPic(path, cb) {
+    var e = pics[path], k;
+    if (e && e.wait) { e.wait.push(cb); return; }
+    if (e) { cb(e.url); return; }
+    if (++picN > 80) {
+      for (k in pics) { if (pics.hasOwnProperty(k) && !pics[k].wait) { if (pics[k].url) { URL.revokeObjectURL(pics[k].url); } delete pics[k]; } }
+      picN = 1;
+    }
+    e = pics[path] = { wait: [cb] };
+    pcBlob(path, function (url) {
+      var w = e.wait, i;
+      e.wait = null; e.url = url;
+      for (i = 0; i < w.length; i++) { w[i](url); }
+    });
+  }
+  function fillPic(img) {
+    var path = img.getAttribute('data-pc');
+    pcPic(path, function (url) {
+      if (img.getAttribute('data-pc') !== path) { return; }
+      if (url) { img.src = url; } else if (img.getAttribute('data-ico')) { noIcon(img); }
+    });
+  }
+  function noIcon(img) { if (img.parentNode) { img.parentNode.className = 'wi flex center jc noshrink'; } img.style.display = 'none'; }
+  if (APP) {
+    new MutationObserver(function (l) {
+      for (var i = 0; i < l.length; i++) {
+        for (var j = 0; j < l[i].addedNodes.length; j++) {
+          var n = l[i].addedNodes[j], im = n.querySelectorAll ? n.querySelectorAll('img[data-pc]') : [], k;
+          if (n.getAttribute && n.getAttribute('data-pc')) { fillPic(n); }
+          for (k = 0; k < im.length; k++) { fillPic(im[k]); }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
   function winRow(w, rh, two) {         /* rh: the row height a tile gives it; two: the app's name dim under the title */
     var l = firstChar(w.app || w.title || '?').toUpperCase();
     return '<div class="wr flex center' + (w.active ? ' act' : '') + (two ? ' wr2' : '') + '" data-tap="wfocus" data-wid="' + w.id + '" role="button"' + (rh ? ' style="height:' + rh + 'px"' : '') +
       '><span class="wi ic flex center jc noshrink">' + esc(l) +
-      '<img alt="" src="/winicon?t=' + encodeURIComponent(ticket) + '&id=' + w.id + '" onerror="if(this.parentNode){this.parentNode.className=\'wi flex center jc noshrink\';}this.style.display=\'none\'"></span>' +
+      '<img alt="" ' + pcSrc('/winicon?t=' + encodeURIComponent(ticket) + '&id=' + w.id) + (APP ? ' data-ico="1"' : ' onerror="if(this.parentNode){this.parentNode.className=\'wi flex center jc noshrink\';}this.style.display=\'none\'"') + '></span>' +
       (two ? '<div class="grow"><div class="ell">' + esc(w.title) + '</div><div class="wap ell">' + esc(w.app || '') + '</div></div>' : '<span class="grow ell">' + esc(w.title) + '</span>') + (w.min ? '<span class="wmin">Minimised</span>' : '') + (w.active ? '<span class="wdot"></span>' : '') + '</div>';
   }
   function onAudio(m) {
@@ -2997,7 +3052,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     $('det').className = 'show';
     centreSheet();
   }
-  function closeSheet() { var was = sheetKind; sheetKind = null; $('det').className = ''; if (was === 'a2pair') { a2paired(); } a2sync(); if (was === 'a2' || was === 'a2pair') { a2back(); } }
+  function closeSheet() { var was = sheetKind; if (was === 'a2land') { return; }   /* nothing behind it to go back to */
+    sheetKind = null; $('det').className = ''; if (was === 'a2pair') { a2paired(); } a2sync(); if (was === 'a2' || was === 'a2pair') { a2back(); } }
   function sheetHead(title, sub) {
     return '<div class="shh flex center between"><div style="min-width:0"><h2>' + title + '</h2>' + (sub ? '<div class="tq ell">' + sub + '</div>' : '') +
       '</div><div class="iconbtn flex center jc noshrink" data-tap="detclose" role="button" aria-label="Close">' + svg('x') + '</div></div>';
@@ -3079,8 +3135,9 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       img.className = '';
       if (m.art) {
         img.onload = function () { img.className = 'shown'; };
-        img.src = '/art?t=' + encodeURIComponent(ticket) + '&k=' + encodeURIComponent(m.art);
-      } else { img.removeAttribute('src'); }
+        var art = '/art?t=' + encodeURIComponent(ticket) + '&k=' + encodeURIComponent(m.art);
+        if (APP) { img.setAttribute('data-pc', art); fillPic(img); } else { img.src = art; }
+      } else { img.removeAttribute('src'); img.removeAttribute('data-pc'); }
     }
     tickMedia();
     if (pages[cur] === 'media') { setText($('sub'), m.app); }
@@ -3222,15 +3279,24 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
      iOS only lets an audio element play outside a tap after it played inside one, so the first tap plays
      a 0.1 s silent clip; every reply after that reuses the same element. */
   var player = $('player'), audioReady = false, audioTry = 0, playId = null, playText = '', playStarted = false, playTimer = null, pcTimer = null;
-  function clipUrl(id) { return '/tts?t=' + encodeURIComponent(ticket) + '&id=' + encodeURIComponent(id); }
+  var clipBlob = null;
+  /* cb(address to play). At once in a browser: iOS unlocks sound only inside the tap itself. */
+  function clipUrl(id, cb) {
+    var u = '/tts?t=' + encodeURIComponent(ticket) + '&id=' + encodeURIComponent(id);
+    if (!APP) { cb(u); return; }
+    pcBlob(u, function (b) { if (clipBlob) { URL.revokeObjectURL(clipBlob); } clipBlob = b; cb(b); });
+  }
   function unlockAudio() {
     if (audioReady || playId || !ticket || Date.now() - audioTry < 1500) { return; }
     audioTry = Date.now();
-    try {
-      player.src = clipUrl('silence');
-      var pr = player.play();
-      if (pr && pr.then) { pr.then(function () { audioReady = true; }, function () {}); }
-    } catch (e) {}
+    clipUrl('silence', function (u) {
+      if (!u || playId) { return; }                      /* a reply took the player meanwhile */
+      try {
+        player.src = u;
+        var pr = player.play();
+        if (pr && pr.then) { pr.then(function () { audioReady = true; }, function () {}); }
+      } catch (e) {}
+    });
   }
   player.addEventListener('playing', function () { if (playId) { playStarted = true; } else { audioReady = true; } }, false);
   player.addEventListener('ended', function () { if (playId) { spokenDone(playId); } }, false);
@@ -3259,13 +3325,17 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     if (synth && sayU) { try { synth.cancel(); } catch (e) {} sayU = null; }
     playId = m.id; playText = m.text || ''; playStarted = false;
     speaking = true; renderVoice();
-    try {
-      player.src = clipUrl(m.id);
-      player.load();
-      var pr = player.play();
-      if (pr && pr.then) { pr.then(null, function () { playFail(m.id); }); }
-    } catch (e) { playFail(m.id); return; }
     playTimer = setTimeout(function () { if (playId === m.id && !playStarted) { playFail(m.id); } }, 4000);
+    clipUrl(m.id, function (u) {
+      if (playId !== m.id) { return; }
+      if (!u) { playFail(m.id); return; }
+      try {
+        player.src = u;
+        player.load();
+        var pr = player.play();
+        if (pr && pr.then) { pr.then(null, function () { playFail(m.id); }); }
+      } catch (e) { playFail(m.id); }
+    });
   }
   function voiceSt() {
     if (voiceInfo.status) { return 'off'; }
@@ -4339,7 +4409,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   /* the install guide keeps Tab inside it while it is open */
   document.addEventListener('keydown', function (e) {
     if (e.keyCode === 9) { setClass(root, 'kb', true); }
-    if (e.keyCode !== 9 || (sheetKind !== 'a2' && sheetKind !== 'a2pair')) { return; }
+    if (e.keyCode !== 9 || (sheetKind !== 'a2' && sheetKind !== 'a2pair' && sheetKind !== 'a2land')) { return; }
     var b = $('detc').getElementsByTagName('button'), n = b.length, i = -1, j;
     if (!n) { return; }
     for (j = 0; j < n; j++) { if (b[j] === document.activeElement) { i = j; } }
@@ -4374,7 +4444,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     else if (k === 'menugo') { closeMenu(); goPage(el.getAttribute('data-p')); }
     else if (k === 'gopage') { goPage(el.getAttribute('data-p')); }
     else if (k === 'detclose') { closeSheet(); }
-    else if (k === 'a2how' || k === 'a2x' || k === 'a2safari' || k === 'a2inst' || k === 'a2fs') { a2tap(k); }
+    else if (k === 'a2how' || k === 'a2x' || k === 'a2safari' || k === 'a2inst' || k === 'a2fs' || k === 'a2app') { a2tap(k); }
     else if (k === 'aosheet') { if (!audio) { toast('Reading sound outputs…'); send({ type: 'audio' }); } else { send({ type: 'audio' }); sheetAudio(); } }
     else if (k === 'aoset') {
       var oid = el.getAttribute('data-oid'), cu = curOutput();
@@ -4528,7 +4598,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     function r(k, v) { return '<div class="cnr flex center between"><span>' + k + '</span><span class="cnv num">' + v + '</span></div>'; }
     return r('Status', live ? 'Connected' : esc($('status').textContent)) +
       r('Latency', conn.rtt === null ? '—' : conn.rtt + ' ms now · ' + avg + ' ms average') +
-      r('Server', esc(location.host)) +
+      r('Server', esc(pcAt())) +
       r('Connected for', live && conn.openedAt ? dur((now - conn.openedAt) / 1000) : '—') +
       r('Last update', lastMsg ? ((now - lastMsg) / 1000).toFixed(1) + ' s ago' : '—') +
       r('Reconnects', conn.reconnects + ' since this page opened') +
@@ -4754,6 +4824,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
         else if (k === 'a') { out.a = lanList(v); }
         else if (k === 'n' && /^[a-z0-9]([a-z0-9\-]{0,48}[a-z0-9])?\.local$/.test(v)) { out.n = v; }
         else if (k === 'id' && /^[0-9a-f]{16}$/.test(v)) { out.id = v; }
+        else if (k === 'at' && appAddr(v)) { out.at = v; }      /* the installable app only: where its PC is */
         /* Home Screen handoff (#h=&n=&s=): h is derived from the Safari screen's key, n is the PC's one-time nonce
            (32 hex, never the .local name above), s is the screen it came from. Only all three together count. */
         else if (k === 'h' && /^[0-9a-f]{64}$/.test(v)) { out.h = v; }
@@ -4770,6 +4841,19 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       var p = s.split('.');
       return +p[0] === 10 || (+p[0] === 172 && +p[1] >= 16 && +p[1] <= 31) || (+p[0] === 192 && +p[1] === 168) ||
         (+p[0] === 100 && +p[1] >= 64 && +p[1] <= 127);
+    }
+    /* "192.168.1.20:8790" -> {host, port}: what the installable app may talk to. Chrome lets an HTTPS page reach plain
+       http only at a private address, so a name, a public address or a Tailscale one is refused here. */
+    function appAddr(v) {
+      var m = /^([0-9.]+):(\d{1,5})$/.exec(String(v || ''));
+      return m && lanIp(m[1]) && !/^100\./.test(m[1]) && +m[2] >= 1 && +m[2] <= 65535 ? { host: m[1], port: +m[2] } : null;
+    }
+    /* The pairing link handed on to the app: the same one-time token or code, plus this PC's address. */
+    function appHash(at, h) {
+      var out = '#at=' + at;
+      if (h && h.t) { out += '&t=' + h.t + (h.a && h.a.length ? '&a=' + h.a.join(',') : '') + (h.n ? '&n=' + h.n : '') + (h.id ? '&id=' + h.id : ''); }
+      else if (h && h.pair) { out += '&pair=' + h.pair; }
+      return out;
     }
     function lanList(v) {
       var out = [], l = String(v).split(','), i;
@@ -4855,7 +4939,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       return { host: m[1].replace(/^\[|\]$/g, ''), port: m[2] ? +m[2] : (port || 80) };
     }
     return { parseHash: parseHash, ipv4: ipv4, ring: ring, remember: remember, portList: portList, sweep: sweep,
-      moveUrl: moveUrl, isOurs: isOurs, lanIp: lanIp, linkProof: linkProof, waitProof: waitProof, unwrap: unwrap,
+      moveUrl: moveUrl, isOurs: isOurs, lanIp: lanIp, appAddr: appAddr, appHash: appHash, linkProof: linkProof, waitProof: waitProof, unwrap: unwrap,
       handoffKey: handoffKey, resumeProof: resumeProof,
       parseAddr: parseAddr, sha256hex: function (s) { return hex(sha256(utf8(s))); }, hmac: hmac, nonce: nonce,
       proofOk: proofOk, verdict: verdict, sockStep: sockStep };
@@ -4868,11 +4952,46 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     setText($('status'), text);
   }
   var authFail = null, connGen = 0;
+  /* ---------- the installable app: its PC's address and Chrome's "local network" permission ---------- */
+  function pcSet(at) {
+    var a = CC.appAddr(at);
+    if (a) { PC = a; store('deck.at', at); }
+    return !!a;
+  }
+  /* 'prompt' until the user answers Chrome's question: the first request then waits for the answer */
+  var lanSt = '';
+  function lanAsk(cb) {
+    var names = ['local-network', 'local-network-access'];            /* Chrome renamed it */
+    (function next(i) {
+      if (!APP || i >= names.length || !navigator.permissions) { cb(); return; }
+      navigator.permissions.query({ name: names[i] }).then(function (p) { lanSt = p.state; cb(); }, function () { next(i + 1); });
+    }(0));
+  }
+  /* why nothing answered, for the pairing sheet */
+  function noReach(cb) {
+    if (!APP) { cb('Can’t reach the PC.'); return; }
+    lanAsk(function () {
+      cb(lanSt === 'denied' ? LAN_NO :
+        'Can’t reach the PC at ' + pcAt() + '. Is it on, on the same Wi-Fi, and running the latest Statspad?');
+    });
+  }
+  var LAN_NO = 'Chrome blocks this app from your home network. In Chrome, open Settings › Site settings › All sites › go.statspad.app and allow local network access.';
+  /* The app's first request is the one Chrome asks about: wait for the answer before sending anything that counts. */
+  function reach(cb) {
+    if (!APP) { cb(); return; }
+    setText($('pmsg'), lanSt === 'prompt' ? 'Tap Allow so Statspad can reach your PC.' : '');
+    xget(pcUrl('/hello'), lanSt === 'prompt' ? 60000 : 8000, function (ok) {
+      if (ok) { lanAsk(cb); return; }
+      noReach(function (why) { showPair(why); });
+    });
+  }
   /* what the Statspad at this very address said last (CC.verdict): 'other' or 'unproven' when it is a Statspad that
      doesn't know this screen, e.g. the PC was reinstalled (new id, no screens) or another PC took the address */
   var hereSt = 'none', fromLink = false;
   var NOT_KNOWN = 'This PC doesn’t know this screen. It was reinstalled, or it’s a different PC. Pair this screen with it.';
+  var started = false;                      /* the app's install page never starts: it must not reach for the PC */
   function connect() {
+    if (!started) { return; }
     clearTimeout(retryTimer);
     if (!key || !sid) { if (sheetMode !== 'pair' && sheetKind !== 'a2pair') { showPair(); } return; }  /* a2pair: pairs as it closes */
     if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
@@ -4894,19 +5013,20 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     });
   }
   function checkHere(cb) {
-    var n = CC.nonce(RNG), host = location.hostname.replace(/^\[|\]$/g, ''), port = +location.port || 80;
+    var n = CC.nonce(RNG), host = PC.host, port = PC.port;
     if (!n) { cb('nocrypto'); return; }
-    xget('/hello?s=' + encodeURIComponent(sid) + '&n=' + n, 4000, function (ok, b) {
+    xget(pcUrl('/hello?s=' + encodeURIComponent(sid) + '&n=' + n), lanSt === 'prompt' ? 60000 : 4000, function (ok, b) {
+      if (lanSt === 'prompt') { lanAsk(function () {}); }
       cb(ok ? CC.verdict(b, dev.id, key, n, host, port) : 'none');
     });
   }
   function openSocket() {
-    var sock, cn = CC.nonce(RNG), host = location.hostname.replace(/^\[|\]$/g, ''), port = +location.port || 80,
+    var sock, cn = CC.nonce(RNG), host = PC.host, port = PC.port,
       sst = { proven: false, signed: false };              /* this socket's own sign-in state */
     if (!cn) { setState('err', 'This browser can’t check the PC safely'); schedule(); return; }
     /* the server signs this nonce in its challenge: /hello above may have reached a different process than this
        socket does (a PC that just left the address, a reused connection), so only this proof counts */
-    try { sock = new WebSocket('ws://' + location.host + '/ws?s=' + encodeURIComponent(sid) + '&c=' + cn); }
+    try { sock = new WebSocket('ws://' + pcAt() + '/ws?s=' + encodeURIComponent(sid) + '&c=' + cn); }
     catch (e) { schedule(); return; }
     ws = sock; sockAt = Date.now();
     /* sign-in: the PC sends a fresh challenge and the page answers with HMAC(key, challenge); the key itself never
@@ -5098,15 +5218,16 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   }
   /* After each sign-in: remember this PC's name, port and addresses, for the next time it moves. */
   function learn() {
-    xget('/hello', 4000, function (ok, b) {
+    xget(pcUrl('/hello'), 4000, function (ok, b) {
       if (!ok || !CC.isOurs(b, dev.id)) { return; }
-      var here = CC.ipv4(location.hostname) ? [location.hostname] : [];
-      dev = { id: b.id, name: b.name, host: b.host, port: b.port || +location.port || 80,
+      var here = CC.ipv4(PC.host) ? [PC.host] : [];
+      dev = { id: b.id, name: b.name, host: b.host, port: b.port || PC.port,
         ips: CC.remember(dev.ips, here.concat(b.ips || [])) };
       store('deck.dev', JSON.stringify(dev));
     });
   }
   function moveTo(host, port) {
+    if (APP) { pcSet(host + ':' + port); ladderStop(); sheet(''); retry = 0; connect(); return; }   /* same page, new address */
     setState('off', 'Found the PC · moving');
     location.replace(CC.moveUrl(host, port, key, sid, pages[cur]));
   }
@@ -5150,7 +5271,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   function ladderStop() { lad.gen++; lad.on = false; }
   function ladderStart() {
     lad.on = true; lad.rows = [];
-    var gen = ++lad.gen, here = location.hostname, port = +location.port || 80, steps = [], i;
+    lanAsk(renderDoctor);
+    var gen = ++lad.gen, here = PC.host, port = PC.port, steps = [], i;
     /* the last port it answered on and this page's own first, then 8790-8799: the PC moves when its port is taken */
     var ports = CC.portList(dev.port || port, port), others = [];
     for (i = 0; i < ports.length; i++) { if (ports[i] !== port) { others.push(ports[i]); } }
@@ -5196,8 +5318,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   /* Every address of the /24 at the first port, then at the other ports (CC.sweep), 32 at a time. Every 150 asks
      it pauses 22 s: Chrome on Windows holds a dead address that long and runs out of sockets otherwise. */
   function ringSearch(gen, ports, next) {
-    var here = location.hostname, base = CC.ipv4(here) ? here : (dev.ips || [])[0];
-    ports = ports.slice(0, ports[1] === (+location.port || 80) ? 2 : 1);
+    var here = PC.host, base = CC.ipv4(here) ? here : (dev.ips || [])[0];
+    ports = ports.slice(0, ports[1] === (PC.port) ? 2 : 1);
     if (!base) { ladSet(ladRow('Search nearby', '—'), 'no address to start from', 'bad'); next(null); return; }
     var list = CC.sweep(CC.ring(base, [here]), ports),
       r = ladRow('Search nearby', base.replace(/\d+$/, 'x') + ':' + ports[0] + (ports.length > 1 ? ' + ' + (ports.length - 1) + ' ports' : ''));
@@ -5245,7 +5367,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     setText($('dhead'), lad.on ? 'Looking for ' + pcn + '…' : 'Can’t reach ' + pcn);
     var herePC = hereSt === 'other' || hereSt === 'unproven';
     setClass($('dsec'), 'herepc', herePC);
-    setText($('dintro'), herePC ? 'The Statspad at this address doesn’t know this screen. If this PC was reinstalled, pair with it. ' +
+    setText($('dintro'), lanSt === 'denied' ? LAN_NO : herePC ? 'The Statspad at this address doesn’t know this screen. If this PC was reinstalled, pair with it. ' +
       (lad.on ? 'Still looking for the PC this screen knows.' : '') :
       lad.on ? 'Still searching. If the Statspad icon on the PC shows an address, type it here.' :
       'Is the PC on, with Statspad running, and on the same Wi-Fi as this screen?');
@@ -5279,25 +5401,33 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     ladderStop();
     if (!$('pname').value) { $('pname').value = store('deck.name') || guessName(); }
     if (pairCode && !$('tok').value) { $('tok').value = pairCode; }
+    if (APP && PC.port && !$('paddr').value) { $('paddr').value = pcAt(); }
     setText($('pmsg'), msg || '');
     setState('err', 'Not paired');
     sheet('pair');
   }
   function pairSubmit() {
     var code = $('tok').value.replace(/\D/g, ''), name = $('pname').value.replace(/^\s+|\s+$/g, '') || guessName();
+    if (APP) {
+      var at = CC.parseAddr($('paddr').value, 8790);
+      if (!at || !pcSet(at.host + ':' + at.port)) { setText($('pmsg'), 'Enter the address your PC shows, like 192.168.1.20:8790.'); return; }
+    }
     if (code.length !== 6) { setText($('pmsg'), 'Enter the 6 digits shown on the PC.'); return; }
     $('tok').blur(); $('pname').blur();
     store('deck.name', name);
-    setText($('pmsg'), 'Sending…');
-    xpost('/pair', { code: code, name: name }, function (st, b) {
-      if (st !== 200 || !b.request) {
-        setText($('pmsg'), st ? (b.message || b.error || 'The PC said no.') : 'Can’t reach the PC.');
-        return;
-      }
-      pairReq = b.request;
-      $('tok').value = '';
-      setText($('pmsg'), 'Now approve “' + name + '” on the PC. Check number: ' + (b.check || '') + ' (the PC shows the same).');
-      pairPoll(pairReq);
+    reach(function () {
+      setText($('pmsg'), 'Sending…');
+      xpost(pcUrl('/pair'), { code: code, name: name }, function (st, b) {
+        if (!st) { noReach(function (why) { setText($('pmsg'), why); }); return; }
+        if (st !== 200 || !b.request) {
+          setText($('pmsg'), b.message || b.error || 'The PC said no.');
+          return;
+        }
+        pairReq = b.request;
+        $('tok').value = '';
+        setText($('pmsg'), 'Now approve “' + name + '” on the PC. Check number: ' + (b.check || '') + ' (the PC shows the same).');
+        pairPoll(pairReq);
+    });
     });
   }
   function pairPoll(req, t0) {
@@ -5306,7 +5436,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     if (Date.now() - t0 > 600000) { pairReq = null; setText($('pmsg'), 'The pairing code expired. Try again.'); return; }  /* the code lives 10 minutes */
     var ask = { request: req };
     if (linkHint) { ask.m = CC.waitProof(linkHint.t, req); }      /* by link: prove the token, get the key wrapped */
-    xpost('/pair/wait', ask, function (st, b) {
+    xpost(pcUrl('/pair/wait'), ask, function (st, b) {
       if (req !== pairReq) { return; }
       if (b.status === 'pending' || !st) { setTimeout(function () { pairPoll(req, t0); }, 1500); return; }
       pairReq = null;
@@ -5315,8 +5445,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
         key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
         if (b.device) { dev.id = b.device.id; dev.name = b.device.name; }
         if (linkHint) {                     /* approved after a link: keep its .local name and addresses too */
-          dev.host = linkHint.n || dev.host; dev.port = +location.port || 80;
-          dev.ips = CC.remember([], (CC.ipv4(location.hostname) ? [location.hostname] : []).concat(linkHint.a || []));
+          dev.host = linkHint.n || dev.host; dev.port = PC.port;
+          dev.ips = CC.remember([], (CC.ipv4(PC.host) ? [PC.host] : []).concat(linkHint.a || []));
           linkHint = null;
         }
         if (b.device) { store('deck.dev', JSON.stringify(dev)); }
@@ -5343,7 +5473,10 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     setState('off', 'Pairing');
     setText($('pmsg'), '');
     $('pname').value = name;
-    xpost('/pair/link', { n: n, m: CC.linkProof(h.t, n), name: name }, function (st, b) {
+    reach(function () { pairLinkSend(h, n, name); });
+  }
+  function pairLinkSend(h, n, name) {
+    xpost(pcUrl('/pair/link'), { n: n, m: CC.linkProof(h.t, n), name: name }, function (st, b) {
       if (st === 200 && b.status === 'pending' && b.request) {
         pairReq = b.request; linkHint = h; h.nonce = n;
         linkMode(true, 'Almost there. The PC asks before a new device joins.');
@@ -5358,8 +5491,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
         return;
       }
       key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
-      var here = CC.ipv4(location.hostname) ? [location.hostname] : [];
-      dev = { id: b.device.id, name: b.device.name, host: h.n || dev.host, port: +location.port || 80,
+      var here = CC.ipv4(PC.host) ? [PC.host] : [];
+      dev = { id: b.device.id, name: b.device.name, host: h.n || dev.host, port: PC.port,
         ips: CC.remember([], here.concat(h.a || [])) };
       store('deck.dev', JSON.stringify(dev));
       fromLink = false;
@@ -5379,12 +5512,12 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     sheet('pair');
     setState('off', 'Pairing');
     setText($('pmsg'), '');
-    xpost('/pair/resume', { n: h.hn, s: h.hs, c: c, m: CC.resumeProof(h.h, h.hn, c) }, function (st, b) {
+    xpost(pcUrl('/pair/resume'), { n: h.hn, s: h.hs, c: c, m: CC.resumeProof(h.h, h.hn, c) }, function (st, b) {
       var k = st === 200 && b.status === 'approved' && b.screen && b.screen.id && b.device ? CC.unwrap(h.h, c, b.wrapped) : null;
       if (!k) { showPair(EXPIRED); return; }
       key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
-      var here = CC.ipv4(location.hostname) ? [location.hostname] : [];
-      dev = { id: b.device.id, name: b.device.name, host: b.host || dev.host, port: +location.port || 80,
+      var here = CC.ipv4(PC.host) ? [PC.host] : [];
+      dev = { id: b.device.id, name: b.device.name, host: b.host || dev.host, port: PC.port,
         ips: CC.remember([], here.concat(b.ips || [])) };
       store('deck.dev', JSON.stringify(dev));
       fromLink = false;
@@ -5394,7 +5527,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     });
   }
   function doctorTry() {
-    var a = CC.parseAddr($('daddr').value, dev.port || +location.port || 80);
+    var a = CC.parseAddr($('daddr').value, dev.port || PC.port);
     if (!a) { setText($('dmsg'), 'That doesn’t look like an address.'); return; }
     setText($('dmsg'), 'Checking ' + a.host + ':' + a.port + '…');
     findVia(a.host, a.port, 5000, function (ip, st) {
@@ -5517,8 +5650,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     return st;
   }
   function a2sheet(kind, title, sub, steps, foot, note, inst) {
-    var h = '<div class="a2h flex between"><h2>' + title + '</h2><button type="button" class="ab iconbtn noshrink" data-tap="detclose" aria-label="Close">' + svg('x') +
-      '</button></div><p class="a2sub">' + sub + '</p>', i, s, p;
+    var h = '<div class="a2h flex between"><h2>' + title + '</h2>' + (kind === 'a2land' ? '' : '<button type="button" class="ab iconbtn noshrink" data-tap="detclose" aria-label="Close">' + svg('x') +
+      '</button>') + '</div><p class="a2sub">' + sub + '</p>', i, s, p;
     if (inst) { h += '<button type="button" class="ab a2inst" data-tap="a2inst">Install Statspad</button>'; }
     for (i = 0; i < steps.length; i++) {
       s = steps[i]; p = a2pic(s);
@@ -5588,6 +5721,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   function a2guide() {
     var e = a2.env, sub = e.android ? 'Over your home network Chrome makes a shortcut, not a full app. Open it from its icon, then tap Full screen.' : e.ipad ? 'It opens full screen from its own icon, without Safari’s bars.' : 'Full screen, from its own icon.';
     store('deck.a2hs.seen', '1');
+    if (a2offer()) { a2getApp(null); return; }
     a2clean();                            /* iOS 9 saves the current address: save / and never a pairing link */
     if (a2.ev) { a2sheet('a2', 'Install Statspad', 'It opens full screen from its own icon.', [], '<span></span><button type="button" class="ab pbtn" data-tap="detclose">Not now</button>', '', true); return; }
     a2sheet('a2', e.android ? 'Add Statspad to your Home screen' : 'Add Statspad to your Home Screen', sub, a2steps(e),
@@ -5605,6 +5739,41 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     a2sheet('a2pair', 'Pair from the Home Screen', 'On ' + d + ', the Home Screen app keeps its own data, apart from Safari. Add Statspad first and pair it there, and you only pair once.',
       a2steps(e).concat([{ t: 'Open Statspad from its new icon', d: 'Then type the 6-digit code shown on your PC, under the QR code.', il: 'icon' }]),
       '<button type="button" class="ab lk" data-tap="a2safari">Pair in ' + (e.safari ? 'Safari' : 'this browser') + ' instead</button><button type="button" class="ab pbtn" data-tap="detclose">Got it</button>');
+  }
+  /* Android Chrome: the real app is this page at APP_AT (Chrome installs only HTTPS). The pairing link goes along in the
+     fragment, so the app pairs itself. Chrome must be new enough for an HTTPS page to reach http and ws on the home
+     network: 158 is the version this was tested on. */
+  function a2canApp() { var v = /Chrome\/(\d+)/.exec(navigator.userAgent); return !!v && +v[1] >= 158; }
+  function a2offer() { return !APP && a2.env.chrome && a2canApp() && !!CC.appAddr(location.host); }
+  function a2getApp(h) {
+    a2.hp = h; a2.safariPair = true;                  /* closing it pairs in this tab, as "Use this browser" does */
+    a2sheet(key ? 'a2' : 'a2pair', 'Get the Statspad app', 'It opens full screen, from its own icon. Your PC’s data stays on your home network.',
+      [{ t: 'Tap Get the app, then Install', d: 'It opens go.statspad.app in Chrome.' },
+        { t: 'Open Statspad from its new icon', d: 'Tap Allow when Chrome asks about your local network.', il: 'icon' }],
+      '<button type="button" class="ab lk" data-tap="' + (key ? 'detclose' : 'a2safari') + '">Use this browser</button><button type="button" class="ab pbtn" data-tap="a2app">Get the app</button>',
+      key ? '<b>You will pair once more.</b> Choose Pair a new device on your PC and type its 6-digit code in the app.' : '');
+  }
+  /* APP_AT in a Chrome tab: install first. Once this page has talked to the PC over http, Chrome no longer counts it as
+     secure and won't install it, so nothing is asked of the PC here. The link waits for the app (same storage). */
+  function a2land() {
+    var ok = a2canApp() && !a2.env.ios;
+    if (!ok) {
+      a2sheet('a2land', 'Open Statspad on your network', 'This app needs an up-to-date Chrome on Android. On any other device, open the address your PC shows instead.', [], '<span></span><span></span>');
+    } else if (a2.done) {
+      a2sheet('a2land', 'Statspad is installed', 'Open it from its new icon. You can close this tab.', [], '<span></span><span></span>');
+    } else {
+      a2sheet('a2land', 'Install Statspad', 'It opens full screen, from its own icon.',
+        (a2.ev ? [] : [{ t: 'Tap ⋮', d: 'At the top right of Chrome.', il: 'kebab' }, { t: 'Tap Install app', d: 'Some versions say Add to Home screen.' }]).concat(
+          [{ t: 'Open Statspad from its icon', d: 'Then tap Allow, so it can reach your PC.', il: 'icon' }]), '<span></span><span></span>',
+        'Already installed? Open it from its icon.', !!a2.ev);
+    }
+  }
+  /* the link the tab kept for the app, once, while the PC's offer can still be open (10 minutes) */
+  function a2link() {
+    var l = null;
+    try { l = JSON.parse(store('deck.link') || 'null'); } catch (e) {}
+    store('deck.link', null);
+    return l && Date.now() - l.at < 600000 ? CC.parseHash(l.hash) : {};
   }
   /* the install-first sheet closed: back to the pairing this tab would have shown */
   function a2paired() {
@@ -5633,17 +5802,19 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     if (!a2) { return; }
     if (k === 'a2fs') { var on = !a2fsOn(); store('deck.fs', on ? '1' : null); a2fs(on); if (on) { closeSheet(); } return; }
     if (k === 'a2how') { a2guide(); }
+    else if (k === 'a2app') { location.href = APP_AT + '/' + CC.appHash(location.host, a2.hp); }
     else if (k === 'a2x') { a2ss('deck.a2hs.x', '1'); a2.on = false; a2sync(); }
     else if (k === 'a2safari') { a2.safariPair = true; closeSheet(); }
     else if (k === 'a2inst' && a2.ev) {
-      var ev = a2.ev; a2.ev = null; closeSheet();
+      var ev = a2.ev; a2.ev = null;
+      if (APP) { a2land(); } else { closeSheet(); }
       try { ev.prompt(); } catch (e) {}
     }
   }
   /* the banner shows in a tab while nothing else covers the screen; Home keeps room for it */
   function a2sync() {
     if (!a2) { return; }
-    var on = a2.on && !sheetMode && sheetKind !== 'a2' && sheetKind !== 'a2pair';
+    var on = a2.on && !sheetMode && sheetKind !== 'a2' && sheetKind !== 'a2pair' && sheetKind !== 'a2land';
     if (on === a2.shown) { return; }
     a2.shown = on;
     setClass(root, 'a2on', on);
@@ -5651,13 +5822,13 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   }
   function a2start() {
     var e = a2env();
-    if (/[?&]a2hs=0(&|$)/.test(location.search) || e.installed || !(e.ios || e.android)) { return false; }
-    a2 = { env: e, on: !a2ss('deck.a2hs.x'), shown: false, ev: null, hp: null, safariPair: false };
+    if (/[?&]a2hs=0(&|$)/.test(location.search) || e.installed || !(e.ios || e.android || APP)) { return false; }
+    a2 = { env: e, on: !APP && !a2ss('deck.a2hs.x'), shown: false, ev: null, hp: {}, done: false, safariPair: false };
     $('a2t').innerHTML = e.android ? '<b>Add Statspad to your Home screen</b><span class="a2more"> to open it like an app.</span>' :
       '<b>Add Statspad to your Home Screen</b><span class="a2more"> to use it full screen.</span>';
     $('a2x').innerHTML = svg('x');
-    window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); a2.ev = ev; }, false);
-    window.addEventListener('appinstalled', function () { a2.on = false; a2.ev = null; a2sync(); }, false);
+    window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); a2.ev = ev; if (APP) { a2land(); } }, false);
+    window.addEventListener('appinstalled', function () { a2.on = false; a2.ev = null; a2sync(); if (APP) { a2.done = true; a2land(); } }, false);
     if (e.android) { a2fsWatch(); }
     return true;
   }
@@ -5665,7 +5836,17 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   /* ---------- boot ---------- */
   /* The key arrives in the fragment when the page moves to the PC's new address; save it on this origin and take
      it out of the address bar. A v2 shared token is never sent anywhere again. */
-  var hp = CC.parseHash(location.hash);
+  var hp = CC.parseHash(location.hash), a2tab = a2start();
+  if (APP) {
+    setClass(root, 'app', true);
+    PC = CC.appAddr(store('deck.at')) || { host: '', port: 0 };
+    delete hp.k; delete hp.i; delete hp.h;            /* a key only ever comes from pairing here */
+    if (!hp.at) { hp.t = hp.pair = null; }              /* a link that doesn't say which PC */
+    if (!a2tab && !hp.at) { hp = a2link(); }
+    else if (hp.t || hp.pair) { store('deck.link', a2tab ? JSON.stringify({ at: Date.now(), hash: CC.appHash(hp.at, hp) }) : null); }
+    if (hp.at) { pcSet(hp.at); }
+    if (navigator.serviceWorker) { navigator.serviceWorker.register('/sw.js'); }      /* opens without the internet */
+  }
   if (hp.k) { store('deck.key', hp.k); store('deck.sid', hp.i); }
   key = store('deck.key') || '';
   sid = store('deck.sid') || '';
@@ -5707,13 +5888,18 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   go(cur, false);
   if (/[?&]island=1/.test(location.search)) { island(true); }
   if (/[?&]menu=1/.test(location.search)) { openMenu(); }
-  var a2tab = a2start();
+  function start() {
+  if (APP && a2tab) { a2land(); return; }
+  started = true;
   if (a2tab && a2.env.ios && !key && !legacyToken && fromLink) { a2pairFirst(hp); }  /* only on /p or a pairing link; a plain visit pairs as usual */
+  else if (a2tab && !key && !legacyToken && fromLink && a2offer()) { a2getApp(hp); }
   else if (!key && hp.h && a2env().installed) { resumeLink(hp); }   /* the Home Screen app, opened by a Safari handoff */
   else if (hp.t) { pairLink(hp); }
   else if (!key) { showPair(legacyToken ? 'This screen used the old shared token, which no longer works. Pair it once and it stays connected.' : ''); }
   else { connect(); if (a2tab && !store('deck.a2hs.seen')) { a2guide(); } }
   a2sync();
+  }
+  lanAsk(start);
 }());
 </script>
 </body>

@@ -15,7 +15,8 @@ These are not style preferences. A change that breaks one is wrong even if every
   minisign signature verifies against the built-in key. The server relays (`statspad/shell.py`); it never fetches
   or starts an installer itself. Signing keys never go in the repository.
 - **LAN only.** The server answers private, link-local and Tailscale addresses only, checks `Host` and `Origin`, and
-  is plain http on one port (`docs/security.md`). Don't add a listener, a tunnel or a cloud relay. New
+  is plain http on one port (`docs/security.md`). The one other origin is the Android app's (`access.APP_ORIGIN`), for
+  the routes in `access.APP_PATHS` only. Don't add a listener, a tunnel or a cloud relay. New
   local listeners (like an HTTP transport for MCP) bind to loopback and require a key.
 - **Secrets in the keychain.** API keys (OpenAI, Anthropic) and the calendar link live only in the OS keychain
   (`pairing.Secrets`); they are never written to `config.json`, `setup.json`, logs, error messages or anything sent to
@@ -66,6 +67,7 @@ These are not style preferences. A change that breaks one is wrong even if every
     .venv\Scripts\python -m unittest discover -s tests -t .     # the whole suite (macOS: .venv/bin/python)
     node tools/check_es5.js                            # both pages parse as ES5
     node tools/test_connect.js                         # the page's address helpers
+    node tools/android_app_check.js                    # headless: the Android app, install to pairing (Chrome 158+)
     node tools/port_move_check.js                      # headless: the port moves, a paired screen follows (playwright-core)
     cd desktop/src-tauri && cargo clippy --all-targets && cargo test   # the tray app (needs Rust)
 

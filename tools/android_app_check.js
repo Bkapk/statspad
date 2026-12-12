@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// End-to-end: the installable Android app (go.statspad.app), in headless desktop Chrome with an Android user agent.
+//  1. the PC's QR link on Android Chrome offers the app and hands the one-time link on; older Chrome pairs as before
+//  2. go.statspad.app in a tab asks the PC nothing (that would stop Chrome installing it) and offers Install
+//  3. opened as the app: it pairs from the kept link, connects, shows album art and plays a spoken reply
+//  4. opened again: it connects by itself; the PC moves to another port: it follows; permission denied: it says so
+//  5. without a link: the address and the 6-digit code pair it; addresses outside the home network are refused
+// The site is tools/build_app.py's output, served here over HTTPS; Chrome is told the name is at a public address, so
+// its real mixed-content, local-network and CSP rules apply. What this can't show: Android's own install and prompt.
+// Needs real Chrome 158+, openssl, and this PC on a 10.x, 172.16-31.x or 192.168.x network.
+// Usage (from the repo): NODE_PATH=<folder with playwright-core> node tools/android_app_check.js [python]   SHOTS=<folder>
+const { chromium } = require('playwright-core');
+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), https = require('https');
+
+const REPO = path.join(__dirname, '..');
+const PY = process.argv[2] || path.join(REPO, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+const APP = 'https://go.statspad.app', SITE = 19443;
+const IP = [].concat(...Object.values(os.networkInterfaces())).map(a => a.address).find(a => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a));
+const UA = v => 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + v + '.0.0.0 Mobile Safari/537.36';
+const PHONE = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true };
+let failed = 0, srv = null, port = 18811;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'statspad-app-')), data = path.join(tmp, 'data'), site = path.join(tmp, 'site');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function check(ok, what) { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) { failed++; } }
+async function until(fn, ms) { for (let t = Date.now(); Date.now() - t < (ms || 15000); await sleep(200)) { if (await fn()) { return true; } } return false; }
+
+function startServer() {
+  const env = Object.assign({}, process.env, { STATSPAD_DATA: data, STATSPAD_FAKE_PC: '1', STATSPAD_NO_BROWSER: '1',
+    STATSPAD_KEYRING: 'off', STATSPAD_PORT: String(port), PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONPATH: REPO });
+  ['DECK_PORT', 'STATSPAD_CONFIG', 'STATSPAD_SHELL_URL', 'STATSPAD_SHELL_TOKEN'].forEach(k => delete env[k]);
+  return new Promise((res, rej) => {
+    const p = cp.spawn(PY, [path.join(REPO, 'tools', 'android_app_server.py')], { cwd: REPO, env, windowsHide: true });
+    let out = '';
+    const on = d => { out += d; if (/Statspad on port/.test(out)) { setTimeout(() => res(p), 800); } };
+    p.stdout.on('data', on); p.stderr.on('data', on);
+    p.on('exit', c => rej(new Error('server exited ' + c + ':\n' + out)));
+  });
+}
+function kill(p) {
+  if (!p) { return; }
+  if (process.platform === 'win32') { cp.spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }); } else { p.kill(); }
+}
+async function api(method, p, body) {
+  const adm = JSON.parse(fs.readFileSync(path.join(data, '.secrets.json'), 'utf8')).admin;
+  const r = await fetch('http://127.0.0.1:' + port + p, { method, body: body ? JSON.stringify(body) : undefined,
+    headers: { 'Content-Type': 'application/json', 'X-Statspad-Admin': adm, 'X-Statspad-Setup': '1' } });
+  return r.json();
+}
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+function serveSite() {
+  cp.execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=go.statspad.app',
+    '-keyout', path.join(tmp, 'k.pem'), '-out', path.join(tmp, 'c.pem')], { stdio: 'ignore', env: Object.assign({}, process.env, { MSYS_NO_PATHCONV: '1' }) });
+  return https.createServer({ key: fs.readFileSync(path.join(tmp, 'k.pem')), cert: fs.readFileSync(path.join(tmp, 'c.pem')) }, (q, r) => {
+    const u = q.url.split('?')[0], f = path.join(site, u === '/' ? 'index.html' : u);
+    if (!f.startsWith(site) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f));
+  }).listen(SITE, '127.0.0.1');
+}
+const asApp = () => {
+  const real = window.matchMedia.bind(window);
+  window.matchMedia = q => /standalone/.test(q) ? { matches: true, addListener() {}, addEventListener() {} } : real(q);
+};
+async function tab(ctx, installed) {
+  const p = await ctx.newPage();
+  p.errs = []; p.asked = [];
+  p.on('pageerror', e => p.errs.push(e.message));
+  p.on('console', m => { if (/Content Security Policy|violates/.test(m.text())) { p.errs.push(m.text()); } });
+  p.on('request', q => { if (q.url().startsWith('http://')) { p.asked.push(q.url()); } });
+  if (installed) { await p.addInitScript(asApp); }
+  return p;
+}
+const text = (p, id) => p.evaluate(i => document.getElementById(i).textContent, id);
+const connected = p => until(async () => (await text(p, 'status')) === 'Connected', 25000);
+const shot = async (p, n) => { if (process.env.SHOTS) { await sleep(800); await p.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }); } };
+
+(async () => {
+  if (!IP) { throw new Error('no private LAN address on this PC'); }
+  cp.execFileSync(PY, [path.join(REPO, 'tools', 'build_app.py'), site]);
+  const web = serveSite();
+  srv = await startServer();
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-certificate-errors',
+    '--host-resolver-rules=MAP go.statspad.app:443 127.0.0.1:' + SITE, '--ip-address-space-overrides=127.0.0.1:' + SITE + '=public'] });
+  const ctxOf = async (allow, v) => {
+    const c = await browser.newContext(Object.assign({ userAgent: UA(v || 158) }, PHONE));
+    if (allow) { await c.grantPermissions(['local-network-access'], { origin: APP }); }
+    return c;
+  };
+  try {
+    // the first screen needs a click on the PC; get it out of the way with an older Chrome, which pairs in the browser
+    let s = await api('POST', '/pc/api/pair/start', {});
+    const link = l => 'http://' + IP + ':' + port + '/p' + l.slice(l.indexOf('#'));
+    const old = await tab(await ctxOf(false, 140));
+    await old.goto(link(s.link));
+    let req = null;
+    await until(async () => (req = ((await api('GET', '/pc/api/pair/pending')).pending || [])[0]));
+    await api('POST', '/setup/api/pair/approve', { id: req.id });
+    check(await connected(old), 'older Chrome: pairs in the browser as before, no app offered');
+    await api('POST', '/setup/api/finish', {});
+    await old.context().close();
+
+    // 1. the QR link on Android Chrome
+    const c = await ctxOf(true);
+    s = await api('POST', '/pc/api/pair/start', {});
+    const lan = await tab(c);
+    await lan.goto(link(s.link));
+    check(/Get the Statspad app/.test(await text(lan, 'detc')), 'the QR link offers the app');
+    await shot(lan, '1-offer');
+    await lan.click('[data-tap=a2app]');
+    await lan.waitForURL(APP + '/**');
+
+    // 2. the site in a tab
+    lan.asked = [];
+    await sleep(1500);
+    check(/Install Statspad/.test(await text(lan, 'detc')), 'the site asks to install');
+    check(lan.url() === APP + '/', 'the link left the address bar (' + lan.url() + ')');
+    await shot(lan, '2-install');
+    await lan.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.prompted = 1; }; window.dispatchEvent(e); });
+    await lan.click('[data-tap=a2inst]');
+    check(await lan.evaluate(() => window.prompted === 1), 'Install opens Chrome’s own prompt');
+    await lan.evaluate(() => { window.dispatchEvent(new Event('appinstalled')); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); });
+    await sleep(1500);
+    check(/is installed/.test(await text(lan, 'detc')), 'then it says to open the icon');
+    await shot(lan, '3-installed');
+    check(lan.asked.length === 0, 'the tab never asked the PC anything (' + lan.asked.length + ')');
+
+    // 3. the app
+    let app = await tab(c, true);
+    await app.goto(APP + '/');
+    check(await connected(app), 'the app pairs from the kept link and connects');
+    check(await app.evaluate(() => localStorage.getItem('deck.link')) === null, 'the kept link is gone');
+    check(await until(() => app.evaluate(() => { const i = document.getElementById('artimg'); return /^blob:/.test(i.src) && i.naturalWidth === 64; })), 'album art loads');
+    await app.mouse.click(200, 5);
+    check(await until(() => app.evaluate(() => /^blob:/.test(document.getElementById('player').src))), 'a reply’s sound loads');
+    await shot(app, '4-app');
+    const scr = (await api('GET', '/pc/api/screens')).screens.slice(-1)[0];
+    check(JSON.stringify(scr.perms) === '["view","media"]', 'it gets View and Media only, like any linked screen');
+
+    // 4. again, offline, moved, denied
+    await app.close();
+    app = await tab(c, true);
+    await app.goto(APP + '/');
+    check(await connected(app), 'opened again: connects by itself');
+    check(await until(() => app.evaluate(() => caches.open('app').then(k => k.match('/')).then(r => !!r))), 'the app is kept for when the internet is down');
+    web.close(); web.closeAllConnections();
+    await app.reload();
+    check(await connected(app), 'internet down: still opens and connects');
+    web.listen(SITE, '127.0.0.1');
+    kill(srv); await sleep(1500); port = 8797; srv = await startServer();
+    check(await until(async () => (await app.evaluate(() => localStorage.getItem('deck.at'))) === IP + ':8797', 60000) && await connected(app), 'the PC moved to another port: the app follows, on the same page');
+    check(app.url() === APP + '/', 'and never leaves its own address');
+    const errs = app.errs.concat(lan.errs);
+    check(errs.length === 0, 'no page or policy errors ' + errs.slice(0, 3).join(' | '));
+    await c.close();
+
+    // 5. no link
+    const c2 = await ctxOf(true), typed = await tab(c2, true);
+    await typed.goto(APP + '/');
+    s = await api('POST', '/pc/api/pair/start', {});
+    await typed.fill('#tok', s.code); await typed.fill('#paddr', '8.8.8.8:8790'); await typed.click('#go');
+    check(/Enter the address/.test(await text(typed, 'pmsg')), 'an address outside the home network is refused');
+    await typed.fill('#paddr', IP + ':' + port); await typed.click('#go');
+    req = null;
+    await until(async () => (req = ((await api('GET', '/pc/api/pair/pending')).pending || [])[0]));
+    await shot(typed, '5-code');
+    await api('POST', '/pc/api/pair/decide', { id: req && req.id, approve: true });
+    check(await connected(typed), 'address and 6-digit code: pairs and connects');
+    await c2.close();
+
+    const no = await tab(await ctxOf(false), true);
+    await no.goto(APP + '/#at=' + IP + ':' + port + '&pair=123456');
+    await no.click('#go');
+    check(await until(async () => /Chrome blocks this app/.test(await text(no, 'pmsg'))), 'permission denied: it says what to change');
+    await shot(no, '6-denied');
+  } finally { await browser.close(); web.close(); kill(srv); await sleep(500); fs.rmSync(tmp, { recursive: true, force: true }); }
+  console.log(failed ? failed + ' FAILED' : 'android app OK');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); kill(srv); process.exit(1); });

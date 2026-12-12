@@ -232,6 +232,10 @@ WebView2, which the installer doesn't add; Windows 11 and updated Windows 10 usu
 On an iPad or iPhone you can add the dashboard to the Home Screen (Safari: Share → Add to Home Screen). The page asks
 Safari to open it without the address bar.
 
+On Android, with Chrome 158 or newer, the QR code offers the **Statspad app**: tap *Get the app*, then *Install*, open
+it from its icon and tap *Allow* when Chrome asks about your local network. The app's page comes from go.statspad.app;
+your PC's data stays between the PC and the screen.
+
 **Try it first:** `statspad demo` runs Statspad with made-up data in this PC's browser. It uses a temporary folder
 that's deleted when it stops, answers this PC alone (127.0.0.1), blocks internet name lookups, and buttons, keys
 and app launches print what they would do in the terminal instead of acting.
