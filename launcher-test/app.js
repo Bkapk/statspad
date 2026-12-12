@@ -104,6 +104,9 @@ const app = matchMedia('(display-mode: standalone)').matches;
 show('app', app ? 'ok' : 'wait', app ? '' : 'in a browser tab');
 
 // A link only fills the address in; connecting to a new PC takes a tap.
+// 'linked' keeps it for the installed app, which opens without the link. Install comes first: once a page has talked
+// to plain http, Chrome counts it as not secure and won't install it.
 const saved = address(localStorage.getItem('pc') || ''), linked = address(new URLSearchParams(location.hash.slice(1)).get('pc') || '');
-$('pc').value = linked || saved || '';
+if (linked) { localStorage.setItem('linked', linked); }
+$('pc').value = linked || saved || address(localStorage.getItem('linked') || '') || '';
 if (saved && (!linked || linked === saved)) { connect(saved); }
