@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob:; manifest-src 'self'; connect-src http: ws:; base-uri 'none'; form-action 'none'">
+<title>Statspad test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  body { margin: 0 auto; max-width: 520px; padding: 24px 20px; background: #000; color: #f2f3f5; font: 17px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { color: #a9adb5; margin: 0 0 20px; }
+  label { display: block; margin-bottom: 6px; }
+  input, button { box-sizing: border-box; width: 100%; min-height: 48px; border-radius: 12px; font: inherit; }
+  input { background: #16181c; color: inherit; border: 1px solid #5c626d; padding: 0 14px; }
+  button { margin-top: 12px; border: 0; background: #f2f3f5; color: #000; font-weight: 600; }
+  button.alt { background: #24272d; color: #f2f3f5; }
+  button[hidden] { display: none; }
+  ul { list-style: none; margin: 24px 0 0; padding: 0; }
+  li { padding: 12px 0; border-top: 1px solid #24272d; overflow-wrap: anywhere; }
+  li b { display: inline-block; min-width: 76px; }
+  .ok b { color: #4cd471; } .bad b { color: #ff6b60; } .wait b { color: #a9adb5; }
+  small { display: block; color: #a9adb5; }
+  #art { display: block; width: 64px; height: 64px; margin-top: 8px; border-radius: 12px; }
+  #art:not([src]) { display: none; }
+</style>
+</head>
+<body>
+<h1>Statspad test</h1>
+<p>Checks that an installed app can reach your PC over your own Wi-Fi.</p>
+<button id="install" type="button" hidden>Install</button>
+<form id="form">
+  <label for="pc">PC address</label>
+  <input id="pc" placeholder="192.168.1.20:8799" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button type="submit">Connect</button>
+</form>
+<ul id="list" aria-live="polite"></ul>
+<img id="art" alt="Test picture from the PC">
+<button id="copy" type="button" class="alt">Copy results</button>
+<script src="app.js"></script>
+</body>
+</html>
