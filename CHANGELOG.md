@@ -7,12 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
 ### Added
 
 - Android: Statspad installs as a real app in Chrome 158 or newer. Scan the PC's QR code, tap *Get the app*, then
   *Install*, open it from its icon and tap *Allow*: it pairs by itself and runs full screen. The app's page comes from
   go.statspad.app; the PC's data still goes only between the PC and the screen. iPad, iPhone and other browsers work
   as before.
+
+### Changed
+
+- New colours: cooler dark greys with fine edges, clearer accents, and easier to read grey text in light mode.
+- New logo: the three meters are staggered into an S. App, tray and home screen icons now use a light tile.
+- The logo stands out in both themes: a light tile in dark mode, a dark tile in light mode (README, the app window,
+  setup and the browser tab).
+
+### Fixed
+
+- Mac: the menu bar icon is black or white like the other icons there, not in colour.
 
 ## [0.9.2] - 2026-12-11
 
@@ -130,7 +143,8 @@ The first release.
   version it signs. Releases are signed in a separate CI job that builds nothing; the build job never sees the
   key. The installer isn't code-signed yet: Windows SmartScreen warns on first open (docs/install.md).
 
-[Unreleased]: https://github.com/Bkapk/statspad/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/Bkapk/statspad/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Bkapk/statspad/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/Bkapk/statspad/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Bkapk/statspad/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Bkapk/statspad/releases/tag/v0.9.0

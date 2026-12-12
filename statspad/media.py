@@ -36,7 +36,7 @@ def resize_art(raw, size=360, quality=78):
 
 
 # ---------- artwork colour: dominant colour, then made readable on the tile ----------
-TILE_BG = {"dark": (28, 28, 30), "light": (255, 255, 255)}   # #1c1c1e and #fff, the Home tile backgrounds
+TILE_BG = {"dark": (17, 20, 26), "light": (255, 255, 255)}   # #11141a and #fff, the Home tile backgrounds
 MIN_CONTRAST = 4.5
 
 
