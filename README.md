@@ -35,8 +35,8 @@ System stats, media controls and a remote trackpad in the tablet's browser, over
   </picture>
 </p>
 
-Free and open source. The tablet needs only a browser. No telemetry or analytics. The dashboard is served by your
-computer. In this README, "the PC" means the Windows PC or Mac that runs Statspad. Two requests to the internet are on by default, the update check and the weather; both are listed under
+Free and open source. The tablet needs only a browser; on Android you can also [install it as an app](#the-android-app).
+No telemetry or analytics. The dashboard is served by your computer. In this README, "the PC" means the Windows PC or Mac that runs Statspad. Two requests to the internet are on by default, the update check and the weather; both are listed under
 [Privacy](#privacy).
 
 ## What's on the screen
@@ -96,7 +96,7 @@ flowchart LR
 -->
 
 Statspad runs as a small app in the Windows tray or the Mac menu bar. It serves the dashboard to your tablet over your home network,
-and the tablet opens it in its browser. Nothing gets installed on the tablet. Each tablet or phone is paired once
+and the tablet opens it in its browser. Nothing has to be installed on the tablet. Each tablet or phone is paired once
 and gets its own key and its own permissions.
 
 ## Where it runs
@@ -106,6 +106,7 @@ and gets its own key and its own permissions.
 | **PC: Windows** | Windows 10 or 11, 64-bit |
 | **PC: Mac** | macOS 14 (Sonoma) or newer, Apple silicon (M1 or later) |
 | **Screen** | A tablet or phone browser on the same Wi-Fi |
+| **Android app (optional)** | Chrome 158 or newer on Android |
 
 The dashboard is plain ES5 JavaScript with no frameworks, written for Safari back to iOS 9. Statsy listens through
 the PC's microphone; the tablet's own microphone comes in a later version. If you use an old device, a
@@ -159,9 +160,7 @@ WebView2, which the installer doesn't add; Windows 11 and updated Windows 10 usu
 On an iPad or iPhone you can add the dashboard to the Home Screen (Safari: Share → Add to Home Screen). The page asks
 Safari to open it without the address bar.
 
-On Android, with Chrome 158 or newer, the QR code offers the **Statspad app**: tap *Get the app*, then *Install*, open
-it from its icon and tap *Allow* when Chrome asks about your local network. The app's page comes from go.statspad.app;
-your PC's data stays between the PC and the screen.
+On Android, install the app instead: see [The Android app](#the-android-app).
 
 **Try it first:** `statspad demo` runs Statspad with made-up data in this PC's browser. It uses a temporary folder
 that's deleted when it stops, answers this PC alone (127.0.0.1), blocks internet name lookups, and buttons, keys
@@ -169,6 +168,24 @@ and app launches print what they would do in the terminal instead of acting.
 
 From source, the firewall in detail, ports and uninstalling: [docs/getting-started.md](docs/getting-started.md) and
 [docs/install.md](docs/install.md).
+
+## The Android app
+
+With Chrome 158 or newer, Statspad installs on Android as an app with its own icon, full screen. There is no store, no
+account and no certificate to set up:
+
+1. Scan the PC's QR code and open it in Chrome.
+2. Tap **Get the app**, then **Install**.
+3. Open Statspad from its icon and tap **Allow** when Chrome asks about your local network. It pairs by itself; the
+   very first screen still needs your OK on the PC.
+
+Install before pairing: once the page has talked to the PC, Chrome may not offer to install it. The app finds the PC again
+when its address or port changes, and opens without the internet. Its page comes from **go.statspad.app** (GitHub
+Pages), because Chrome installs only HTTPS pages; your stats, controls and keys go only between the device and your PC. Prefer
+no outside site at all? Tap *Use this browser* and everything comes from the PC.
+[What that address can and can't do](docs/security.md#who-can-connect).
+
+iPads, iPhones and other browsers work as before.
 
 ## Pairing, in short
 
@@ -216,6 +233,9 @@ On by default, the PC makes two kinds of request to the internet:
   the tray or menu bar, or the one-click update in the app. Turn the check off in that menu or in Settings.
 - **Weather:** the coordinates of your location (if you allow it in setup) or the city you picked go to
   Open-Meteo, or New York's until you pick one.
+
+The optional [Android app](#the-android-app) loads its page from go.statspad.app on the Android device. Nothing about you or the
+PC is sent there.
 
 When you set them up or ask: your calendar link, Markets, the city search in setup, the Claude usage check and
 Statsy. The Claude usage check is off until you turn it on in a screen's Settings; then, every 15 minutes, a short

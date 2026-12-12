@@ -2,7 +2,8 @@
 
 Statspad runs on the PC whose stats it shows. It runs on Windows and macOS; Linux runs the server without the OS
 controls (see [platforms.md](platforms.md)).
-The tablet or phone needs only a browser on the same network.
+The tablet or phone needs only a browser on the same network. On Android, Chrome can also install Statspad as an app
+([how](../README.md#the-android-app)).
 
 ## Windows: the installer
 
