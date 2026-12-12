@@ -868,7 +868,10 @@ fn build_tray(app: &AppHandle, shell: &Shared) -> tauri::Result<()> {
             }
             _ => {}
         });
-    if let Some(icon) = app.default_window_icon() {
+    if cfg!(target_os = "macos") {
+        // a template image: macOS uses only its alpha and draws it black or white to suit the menu bar
+        tray = tray.icon(tauri::include_image!("icons/tray-mac.png")).icon_as_template(true);
+    } else if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
     let icon = tray.build(app)?;

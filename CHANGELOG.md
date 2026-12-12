@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- New logo: the three meters are staggered into an S. App, tray and home screen icons now use a light tile.
+- The logo stands out in both themes: a light tile in dark mode, a dark tile in light mode (README, the app window,
+  setup and the browser tab).
+
+### Fixed
+
+- Mac: the menu bar icon is black or white like the other icons there, not in colour.
+
 ## [0.9.2] - 2026-12-11
 
 ### Changed

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/press/statspad-icon-dark.svg">
-    <img alt="" src="docs/press/statspad-icon-light.svg" width="96" height="96">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/press/statspad-icon-light.svg">
+    <img alt="" src="docs/press/statspad-icon-dark.svg" width="96" height="96">
   </picture>
 </p>
 
