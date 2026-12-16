@@ -5,7 +5,7 @@ All notable changes to Statspad are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.1] - 2026-12-16
 
 ### Fixed
 
@@ -15,8 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   waits for you to tap *Allow*, and doesn't create a second screen for a PC it already belongs to.
 - The pairing link now waits up to 5 minutes (was 30 seconds) while the PC's pairing page is hidden, so installing the app
   doesn't cancel it. The error for a used or expired link says what to do.
-- The app always loads its files from one version: the service worker goes to the network first and uses its copy only
-  offline.
+- Android: when the app page can't be reached (no internet), the QR page says so and offers to pair in the browser.
+- Android: a link to a different PC asks before the app switches to it; the app keeps its PC until the new pairing works.
+- The app always loads its files from one version: the service worker goes to the network first and uses its copy when
+  the network fails or takes longer than 4 seconds.
 
 ## [0.10.0] - 2026-12-12
 

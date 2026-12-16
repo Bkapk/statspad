@@ -174,12 +174,13 @@ From source, the firewall in detail, ports and uninstalling: [docs/getting-start
 With Chrome 158 or newer, Statspad installs on Android as an app with its own icon, full screen. There is no store, no
 account and no certificate to set up:
 
-1. Scan the PC's QR code and open it in Chrome.
-2. Tap **Get the app**, then **Install**.
+1. Scan the PC's QR code and open it in Chrome. It goes straight to the app's install page.
+2. Tap **Install**.
 3. Open Statspad from its icon and tap **Allow** when Chrome asks about your local network. It pairs by itself; the
    very first screen still needs your OK on the PC.
 
-Install before pairing: once the page has talked to the PC, Chrome may not offer to install it. The app finds the PC again
+The QR code keeps working for 10 minutes, so there is time to install. An app that is already installed picks up a new
+scan by itself. The app finds the PC again
 when its address or port changes, and opens without the internet. Its page comes from **go.statspad.app** (GitHub
 Pages), because Chrome installs only HTTPS pages; your stats, controls and keys go only between the device and your PC. Prefer
 no outside site at all? Tap *Use this browser* and everything comes from the PC.
