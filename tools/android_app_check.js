@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // End-to-end: the installable Android app (go.statspad.app), in headless desktop Chrome with an Android user agent.
-//  1. the PC's QR link on Android Chrome offers the app and hands the one-time link on; older Chrome pairs as before
+//  1. the PC's QR link on Android Chrome forwards at once to the app page, never pairing the tab (with or without a key);
+//     older Chrome pairs as before; "Use this browser instead" pairs the tab
+//  1b. a running app picks up a new link when it comes back; a kept link survives a failed first try; no second screen
 //  2. go.statspad.app in a tab asks the PC nothing (that would stop Chrome installing it) and offers Install
 //  3. opened as the app: it pairs from the kept link, connects, shows album art and plays a spoken reply
 //  4. opened again: it connects by itself; the PC moves to another port: it follows; permission denied: it says so
@@ -102,11 +104,25 @@ const shot = async (p, n) => { if (process.env.SHOTS) { await sleep(800); await 
     const c = await ctxOf(true);
     s = await api('POST', '/pc/api/pair/start', {});
     const lan = await tab(c);
+    const nScreens = async () => (await api('GET', '/pc/api/screens')).screens.length;
+    const pending = async () => (await api('GET', '/pc/api/pair/pending')).pending || [];
+    const approve = async () => {
+      let r = null;
+      await until(async () => (r = (await pending())[0]));
+      await api('POST', '/pc/api/pair/decide', { id: r && r.id, approve: true });
+    };
+    const scan = async cx => {                       // the PC shows a new QR; a tab of this browser opens it
+      s = await api('POST', '/pc/api/pair/start', {});
+      const t = await tab(cx);
+      await t.goto(link(s.link)); await t.waitForURL(APP + '/**');
+      return t;
+    };
+    const resume = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const n0 = await nScreens();
     await lan.goto(link(s.link));
-    check(/Get the Statspad app/.test(await text(lan, 'detc')), 'the QR link offers the app');
-    await shot(lan, '1-offer');
-    await lan.click('[data-tap=a2app]');
     await lan.waitForURL(APP + '/**');
+    check(!lan.asked.some(u => /\/(pair|hello)/.test(u)) && (await pending()).length === 0 && await nScreens() === n0,
+      'the QR link forwards to the app at once; the tab never touches the PC');
 
     // 2. the site in a tab
     lan.asked = [];
@@ -151,6 +167,52 @@ const shot = async (p, n) => { if (process.env.SHOTS) { await sleep(800); await 
     const errs = app.errs.concat(lan.errs);
     check(errs.length === 0, 'no page or policy errors ' + errs.slice(0, 3).join(' | '));
     await c.close();
+
+    // 1b. the tab already has a key: it still forwards; "Use this browser instead" pairs the tab
+    const ck = await ctxOf(true), kt = await tab(ck);
+    await kt.goto('http://' + IP + ':' + port + '/p');
+    await kt.evaluate(() => { localStorage.setItem('deck.key', 'k'.repeat(40)); localStorage.setItem('deck.sid', 's0123456789abcdef'); });
+    s = await api('POST', '/pc/api/pair/start', {});
+    const nk = await nScreens();
+    await kt.goto(link(s.link));
+    await kt.waitForURL(APP + '/**');
+    check((await pending()).length === 0 && await nScreens() === nk, 'a tab with a key forwards too, and pairs nothing');
+    await sleep(1500);
+    await kt.click('[data-tap=a2here]');
+    await kt.waitForURL(u => u.origin !== APP);
+    await approve();
+    check(await connected(kt) && await nScreens() === nk + 1, '"Use this browser instead" pairs the tab');
+    await ck.close();
+
+    // 1c. an app that is open and unpaired picks up the QR when it comes back; one with a key doesn't pair twice
+    const cr = await ctxOf(true), run = await tab(cr, true);
+    await run.goto(APP + '/');
+    await until(() => run.evaluate(() => !!document.getElementById('paddr')));
+    let ct = await scan(cr);
+    check(await run.evaluate(() => !!localStorage.getItem('deck.link')), 'the tab left the link for the app');
+    await resume(run);
+    await approve();
+    check(await connected(run), 'the running app picks up the new link and pairs');
+    const nr = await nScreens();
+    ct = await scan(cr);
+    await resume(run);
+    check(await until(() => run.evaluate(() => !localStorage.getItem('deck.link'))) && (await pending()).length === 0 && await nScreens() === nr && await connected(run),
+      'the app scanning its own PC again stays connected and makes no second screen');
+    await cr.close();
+
+    // 1d. a failed first try keeps the link; the app tries again when it comes back
+    const cn = await ctxOf(false), blocked = await tab(cn, true);
+    await blocked.goto(APP + '/');
+    await until(() => blocked.evaluate(() => !!document.getElementById('paddr')));
+    await scan(cn);
+    await resume(blocked);
+    check(await until(async () => /Chrome blocks|Can’t reach/.test(await text(blocked, 'pmsg')), 70000) && await blocked.evaluate(() => !!localStorage.getItem('deck.link')),
+      'a failed first try keeps the link');
+    await cn.grantPermissions(['local-network-access'], { origin: APP });
+    await resume(blocked);
+    await approve();
+    check(await connected(blocked), 'then it pairs when the permission is there');
+    await cn.close();
 
     // 5. no link
     const c2 = await ctxOf(true), typed = await tab(c2, true);
