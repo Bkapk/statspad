@@ -198,6 +198,23 @@ const shot = async (p, n) => { if (process.env.SHOTS) { await sleep(800); await 
     await resume(run);
     check(await until(() => run.evaluate(() => !localStorage.getItem('deck.link'))) && (await pending()).length === 0 && await nScreens() === nr && await connected(run),
       'the app scanning its own PC again stays connected and makes no second screen');
+    // a link whose PC isn't this app's (no matching id): the app asks first, and Cancel changes nothing
+    const at0 = await run.evaluate(() => localStorage.getItem('deck.at'));
+    const foreign = async () => {
+      s = await api('POST', '/pc/api/pair/start', {});
+      const t = await tab(cr);
+      await t.goto(link(s.link).replace(/&id=[0-9a-f]+/, '')); await t.waitForURL(APP + '/**');
+      await resume(run);
+      return until(async () => /Pair with a different PC/.test(await text(run, 'detc')));
+    };
+    check(await foreign(), 'a link from an unknown PC: the app asks first');
+    await run.click('[data-tap=lkno]');
+    check(await run.evaluate(() => localStorage.getItem('deck.at')) === at0 && !(await run.evaluate(() => localStorage.getItem('deck.link'))) &&
+      (await pending()).length === 0 && await connected(run), 'Cancel keeps the old PC, drops the link and stays connected');
+    check(await foreign(), 'asked again for the next one');
+    await run.click('[data-tap=lkyes]');
+    await approve();
+    check(await until(async () => await nScreens() === nr + 1) && await connected(run), 'Pair goes ahead and connects');
     await cr.close();
 
     // 1d. a failed first try keeps the link; the app tries again when it comes back
@@ -213,6 +230,36 @@ const shot = async (p, n) => { if (process.env.SHOTS) { await sleep(800); await 
     await approve();
     check(await connected(blocked), 'then it pairs when the permission is there');
     await cn.close();
+
+    // 1e. the app page can't be reached: the tab says so and nothing pairs until "Use this browser" is tapped
+    web.close(); web.closeAllConnections();
+    const cd = await ctxOf(true), nd = await nScreens();
+    s = await api('POST', '/pc/api/pair/start', {});
+    const d1 = await tab(cd);
+    await d1.goto(link(s.link));
+    check(await until(async () => /couldn’t be reached/.test(await text(d1, 'detc')), 15000) && d1.url().startsWith('http://'), 'app page down: the tab stays and offers the choice');
+    await d1.click('[data-tap=detclose]');
+    await sleep(1500);
+    check((await pending()).length === 0 && await nScreens() === nd, 'closing that sheet pairs nothing');
+    s = await api('POST', '/pc/api/pair/start', {});
+    const d2 = await tab(cd);
+    await d2.goto(link(s.link));
+    await until(async () => /couldn’t be reached/.test(await text(d2, 'detc')), 15000);
+    await d2.click('[data-tap=a2safari]');
+    await approve();
+    check(await connected(d2) && await nScreens() === nd + 1, '"Use this browser" pairs the tab');
+    await cd.close();
+    web.listen(SITE, '127.0.0.1');
+
+    // 1f. cold start with a kept link while the page keeps waking: one pairing, no "different PC" message
+    const cc = await ctxOf(true);
+    await scan(cc);
+    const cold = await tab(cc, true);
+    await cold.goto(APP + '/');
+    for (let i = 0; i < 3; i++) { await resume(cold); await sleep(150); }
+    await approve();
+    check(await connected(cold) && !/different PC|doesn’t know/.test(await text(cold, 'pmsg')), 'cold start: waking while it pairs doesn’t disturb it');
+    await cc.close();
 
     // 5. no link
     const c2 = await ctxOf(true), typed = await tab(c2, true);

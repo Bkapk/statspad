@@ -3123,7 +3123,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     centreSheet();
   }
   function closeSheet() { var was = sheetKind; if (was === 'a2land') { return; }   /* nothing behind it to go back to */
-    sheetKind = null; $('det').className = ''; if (was === 'a2pair') { a2paired(); } a2sync(); if (was === 'a2' || was === 'a2pair') { a2back(); } }
+    sheetKind = null; $('det').className = ''; if (was === 'lk') { linkNo(); } if (was === 'a2pair') { a2paired(); } a2sync(); if (was === 'a2' || was === 'a2pair') { a2back(); } }
   function sheetHead(title, sub) {
     return '<div class="shh flex center between"><div style="min-width:0"><h2>' + title + '</h2>' + (sub ? '<div class="tq ell">' + sub + '</div>' : '') +
       '</div><div class="iconbtn flex center jc noshrink" data-tap="detclose" role="button" aria-label="Close">' + svg('x') + '</div></div>';
@@ -4515,6 +4515,8 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     else if (k === 'gopage') { goPage(el.getAttribute('data-p')); }
     else if (k === 'detclose') { closeSheet(); }
     else if (k === 'a2how' || k === 'a2x' || k === 'a2safari' || k === 'a2inst' || k === 'a2fs' || k === 'a2app' || k === 'a2here') { a2tap(k); }
+    else if (k === 'lkyes') { linkYes(); }
+    else if (k === 'lkno') { closeSheet(); }
     else if (k === 'aosheet') { if (!audio) { toast('Reading sound outputs…'); send({ type: 'audio' }); } else { send({ type: 'audio' }); sheetAudio(); } }
     else if (k === 'aoset') {
       var oid = el.getAttribute('data-oid'), cu = curOutput();
@@ -5469,6 +5471,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     m.appendChild(document.createTextNode('Approve “' + name + '” on the PC if it shows the same.'));
   }
   function showPair(msg) {
+    pcBack();
     linkMode(false);
     ladderStop();
     if (!$('pname').value) { $('pname').value = store('deck.name') || guessName(); }
@@ -5505,7 +5508,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   function pairPoll(req, t0) {
     if (req !== pairReq) { return; }
     t0 = t0 || Date.now();
-    if (Date.now() - t0 > 600000) { pairReq = null; setText($('pmsg'), 'The pairing code expired. Try again.'); return; }  /* the code lives 10 minutes */
+    if (Date.now() - t0 > 600000) { pairReq = null; linkHint = null; pcBack(); setText($('pmsg'), 'The pairing code expired. Try again.'); return; }  /* the code lives 10 minutes */
     var ask = { request: req };
     if (linkHint) { ask.m = CC.waitProof(linkHint.t, req); }      /* by link: prove the token, get the key wrapped */
     xpost(pcUrl('/pair/wait'), ask, function (st, b) {
@@ -5514,7 +5517,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       pairReq = null;
       var k = b.status === 'approved' && b.screen && b.screen.id ? (linkHint ? CC.unwrap(linkHint.t, linkHint.nonce, b.wrapped) : b.key) : null;
       if (k) {
-        key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
+        pcKeep(); key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
         if (b.device) { dev.id = b.device.id; dev.name = b.device.name; }
         if (linkHint) {                     /* approved after a link: keep its .local name and addresses too */
           dev.host = linkHint.n || dev.host; dev.port = PC.port;
@@ -5538,22 +5541,48 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   var USED = 'This QR code ran out or was already used. Show the QR on your PC again and scan it. If you didn’t use it, check Screens on the PC.';
   /* a link for the installed app, from a cold start or a resume: one pairing at a time; an app that already belongs to
      this link's PC (same device id, and the PC at this address says so) just reconnects and drops the link */
-  var linkT = '';
-  function takeLink(h) {
-    if (h.t === linkT) { return; }
-    linkT = h.t;
-    if (!APP || !key || !h.id || !dev || dev.id !== h.id) { pairLink(h); return; }
-    checkHere(function (v) {
-      if (v !== 'ours') { pairLink(h); return; }
-      linkT = ''; store('deck.link', null);
-      if (!ws || ws.readyState > 1) { retry = 0; connect(); }
-    });
+  var linkT = '', linkAsk = null, pcPrev = null;
+  /* The link's address counts only once pairing worked: until then this page talks to it, but deck.at (the paired PC)
+     stays. Any web page can send the app a link, so with a key in the app the link's PC is asked about first. */
+  function pcTry(at) {
+    var a = CC.appAddr(at);
+    if (!a) { return false; }
+    if (!key) { return pcSet(at); }                   /* nothing to protect yet */
+    if (!pcPrev) { pcPrev = PC; }
+    PC = a;
+    return true;
   }
+  function pcKeep() { if (pcPrev) { pcPrev = null; store('deck.at', pcAt()); } }
+  function pcBack() { if (pcPrev) { PC = pcPrev; pcPrev = null; } }
+  function linkBusy(h) { return h.t === linkT || (!!linkAsk && linkAsk.t === h.t); }
+  function takeLink(h) {
+    if (linkBusy(h)) { return; }
+    linkT = h.t;
+    if (!APP || !key) { if (APP) { pcTry(h.at); } pairLink(h); return; }
+    if (h.id && dev && dev.id === h.id) {               /* this app's own PC, if the PC at that address proves it */
+      pcTry(h.at);
+      checkHere(function (v) {
+        if (v !== 'ours') { pcBack(); linkAskShow(h); return; }
+        pcKeep(); linkT = ''; store('deck.link', null);
+        if (!ws || ws.readyState > 1) { retry = 0; connect(); }
+      });
+      return;
+    }
+    linkAskShow(h);
+  }
+  function linkAskShow(h) {
+    linkT = ''; linkAsk = h;
+    var a = CC.appAddr(h.at);
+    openSheet('lk', '<div class="a2h flex between"><h2>Pair with a different PC?</h2></div><p class="a2sub">The PC at ' + esc(a ? a.host + ':' + a.port : '') +
+      ' wants to pair with this app. Pair only if you just scanned its QR code. The app keeps its current PC until it works.</p>' +
+      '<div class="a2f flex center between"><button type="button" class="ab lk" data-tap="lkno">Cancel</button><button type="button" class="ab pbtn" data-tap="lkyes">Pair</button></div>', 'sh-a2');
+  }
+  function linkYes() { var h = linkAsk; linkAsk = null; closeSheet(); if (h) { linkT = h.t; pcTry(h.at); pairLink(h); } }
+  function linkNo() { if (!linkAsk) { return; } linkAsk = null; store('deck.link', null); if (sheetKind === 'lk') { closeSheet(); } if (!ws || ws.readyState > 1) { retry = 0; connect(); } }
   function linkPick() {
     if (!APP || a2tab || !started || document.hidden) { return false; }
     var h = a2link();
-    if (!h.t || !h.at || h.t === linkT) { return false; }
-    pcSet(h.at);
+    if (!h.t || !h.at || linkBusy(h)) { return false; }
     takeLink(h);
     return true;
   }
@@ -5581,11 +5610,11 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       }
       var k = st === 200 && b.status === 'approved' && b.screen && b.screen.id && b.device ? CC.unwrap(h.t, n, b.wrapped) : null;
       if (!k) {
-        if (key && st === 403 && b.error === 'used') { setText($('pmsg'), ''); sheet(''); connect(); return; }
+        if (key && st === 403 && b.error === 'used') { pcBack(); setText($('pmsg'), ''); sheet(''); connect(); return; }
         showPair(st === 403 && b.error === 'used' ? USED : st ? (b.message || b.error || 'The PC said no.') : 'Can’t reach the PC. Is this screen on the same Wi-Fi?');
         return;
       }
-      key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
+      pcKeep(); key = k; sid = b.screen.id; store('deck.key', key); store('deck.sid', sid);
       var here = CC.ipv4(PC.host) ? [PC.host] : [];
       dev = { id: b.device.id, name: b.device.name, host: h.n || dev.host, port: PC.port,
         ips: CC.remember([], here.concat(h.a || [])) };
@@ -5680,7 +5709,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
       if (idle > 0 && night && p !== 'clock' && Date.now() - lastTouch > idle * 60000 && pages.indexOf('clock') !== -1) { goPage('clock'); }
     }
   }, 1000);
-  function wake() { if (linkPick()) { return; } if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 0; connect(); } }
+  function wake() { if (linkPick() || linkT || linkHint) { return; } if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 0; connect(); } }
   document.addEventListener('visibilitychange', wake, false);
   window.addEventListener('pageshow', wake, false);
   window.addEventListener('online', wake, false);
@@ -5840,14 +5869,32 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
      network: 158 is the version this was tested on. */
   function a2canApp() { var v = /Chrome\/(\d+)/.exec(navigator.userAgent); return !!v && +v[1] >= 158; }
   function a2offer() { return !APP && a2.env.chrome && a2canApp() && !!CC.appAddr(location.host); }
-  function a2getApp(h) {
+  function a2getApp(h, miss) {
+    var lk = !!(h && h.t);                            /* a link in hand: its sheet pairs this tab only from its own button */
     a2.hp = h; a2.safariPair = false;
-    a2sheet(key ? 'a2' : 'a2pair', 'Get the Statspad app', 'It opens full screen, from its own icon. Your PC’s data stays on your home network.',
+    a2sheet(key && !lk ? 'a2' : 'a2pair', 'Get the Statspad app', (miss ? 'The app page couldn’t be reached (is this phone online?). You can pair in this browser. ' : '') + 'It opens full screen, from its own icon. Your PC’s data stays on your home network.',
       [{ t: 'Tap Get the app, then Install', d: 'It opens go.statspad.app in Chrome.' },
         { t: 'Open Statspad from its new icon', d: 'Tap Allow when Chrome asks about your local network.', il: 'icon' }],
-      '<button type="button" class="ab lk" data-tap="' + (key ? 'detclose' : 'a2safari') + '">Use this browser</button><button type="button" class="ab pbtn" data-tap="a2app">Get the app</button>',
-      key ? '<b>You will pair once more.</b> Choose Pair a new device on your PC and type its 6-digit code in the app.' : '');
+      '<button type="button" class="ab lk" data-tap="' + (key && !lk ? 'detclose' : 'a2safari') + '">Use this browser</button><button type="button" class="ab pbtn" data-tap="a2app">Get the app</button>',
+      key && !lk ? '<b>You will pair once more.</b> Choose Pair a new device on your PC and type its 6-digit code in the app.' : '');
   }
+  /* The QR on Android Chrome: check the app page answers (no internet, DNS or certificate trouble would otherwise end in
+     Chrome's error page and a spent QR), then go there with a normal navigation so Back returns to this page. */
+  var fwdOn = false;
+  function a2forward(h) {
+    var im = new Image(), done = false, t;
+    a2sheet('a2land', 'Opening the Statspad app…', 'One moment.', [], '<span></span><span></span>');
+    function fin(ok) {
+      if (done) { return; }
+      done = true; clearTimeout(t); im.onload = im.onerror = null;
+      if (ok) { fwdOn = true; location.href = APP_AT + '/' + CC.appHash(location.host, h); } else { a2getApp(h, true); }
+    }
+    t = setTimeout(function () { fin(false); }, 4000);
+    im.onload = function () { fin(true); }; im.onerror = function () { fin(false); };
+    im.src = APP_AT + '/icons/favicon-32.png?' + new Date().getTime();
+  }
+  /* back from the app page (page cache): the link is still here; offer the choice, never forward or pair by itself */
+  window.addEventListener('pageshow', function (e) { if (e.persisted && fwdOn && a2 && !APP) { fwdOn = false; a2getApp(hp); } }, false);
   /* APP_AT in a Chrome tab: install first. Once this page has talked to the PC over http, Chrome no longer counts it as
      secure and won't install it, so nothing is asked of the PC here. The link waits for the app (same storage). */
   function a2land() {
@@ -5873,9 +5920,9 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   /* the install-first sheet closed: back to the pairing this tab would have shown */
   function a2paired() {
     var h = a2 && a2.hp;
-    if (!a2 || key) { return; }
+    if (!a2) { return; }
     a2.hp = null;
-    if (a2.safariPair && h && h.t) { pairLink(h); } else { showPair(''); }
+    if (a2.safariPair && h && h.t) { a2.safariPair = false; pairLink(h); } else if (!key) { showPair(''); }
   }
   /* Android Chrome over plain http: no installable app (WebAPK needs https), so a Home Screen shortcut opens in a
      Chrome tab. The Fullscreen API works on http after a tap: the button turns it on, remembers it (deck.fs), and the
@@ -5898,7 +5945,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     if (k === 'a2fs') { var on = !a2fsOn(); store('deck.fs', on ? '1' : null); a2fs(on); if (on) { closeSheet(); } return; }
     if (k === 'a2how') { a2guide(); }
     else if (k === 'a2app') { location.href = APP_AT + '/' + CC.appHash(location.host, a2.hp); }
-    else if (k === 'a2here') { location.href = 'http://' + hp.at + '/p' + CC.appHash(hp.at, hp) + '&b=1'; }   /* the PC's page pairs this tab */
+    else if (k === 'a2here') { store('deck.link', null); location.href = 'http://' + hp.at + '/p' + CC.appHash(hp.at, hp) + '&b=1'; }   /* the PC's page pairs this tab */
     else if (k === 'a2x') { a2ss('deck.a2hs.x', '1'); a2.on = false; a2sync(); }
     else if (k === 'a2safari') { a2.safariPair = true; closeSheet(); }
     else if (k === 'a2inst' && a2.ev) {
@@ -5940,7 +5987,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
     if (!hp.at) { hp.t = hp.pair = null; }              /* a link that doesn't say which PC */
     if (!a2tab && !hp.at) { hp = a2link(); }
     else if (hp.t || hp.pair) { store('deck.link', a2tab ? JSON.stringify({ at: Date.now(), hash: CC.appHash(hp.at, hp) }) : null); }
-    if (hp.at) { pcSet(hp.at); }
+    if (hp.at && !hp.t && !store('deck.key')) { pcSet(hp.at); }     /* a link's PC is taken only when pairing works (takeLink) */
     if (navigator.serviceWorker) { navigator.serviceWorker.register('/sw.js'); }      /* opens without the internet */
   }
   if (hp.k) { store('deck.key', hp.k); store('deck.sid', hp.i); }
@@ -5988,7 +6035,7 @@ textarea.cta { display: block; width: 100%; height: 220px; border: 0; border-rad
   if (APP && a2tab) { a2land(); return; }
   started = true;
   if (a2tab && a2.env.ios && !key && !legacyToken && fromLink) { a2pairFirst(hp); }  /* only on /p or a pairing link; a plain visit pairs as usual */
-  else if (a2tab && !hp.b && hp.t && a2offer()) { location.replace(APP_AT + '/' + CC.appHash(location.host, hp)); return; }   /* key or not: the tab never uses the link up */
+  else if (a2tab && !hp.b && hp.t && a2offer()) { a2forward(hp); }   /* key or not: the tab never uses the link up */
   else if (a2tab && !hp.b && !key && !legacyToken && fromLink && a2offer()) { a2getApp(hp); }
   else if (!key && hp.h && a2env().installed) { resumeLink(hp); }   /* the Home Screen app, opened by a Safari handoff */
   else if (hp.t) { takeLink(hp); }
