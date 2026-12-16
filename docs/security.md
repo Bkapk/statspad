@@ -67,7 +67,7 @@ questions are: who can connect, what each screen may do, and what can reach the 
 - Or it scans the QR code, a one-time link with a 128-bit token after `#` (the browser never sends that part).
   The screen proves it has the token with an HMAC-SHA256 of a fresh nonce, and the PC sends the new key back
   encrypted with the token. The token works once, for 10 minutes, and only while a pairing view on the PC is open
-  (it ends when the last one closes, or 30 seconds after a killed view stopped asking); it is marked used before the screen is added, a wrong token doesn't burn it, and the PC refuses link
+  (it ends when the last one closes, or 300 seconds after a killed view stopped asking); it is marked used before the screen is added, a wrong token doesn't burn it, and the PC refuses link
   pairings from itself. Such a screen gets `view` and `media` only and shows on the PC with its IP address, time and
   an *Undo* button until you dismiss it. The first screen, links made from a screen, and every pairing while *Ask
   me before a new device joins* is on wait for your approval with a check number.

@@ -267,7 +267,7 @@ class LinkPairing(unittest.TestCase):
         p, _ = store(clock)
         a = p.new_code(view="setup")
         c = p.new_code(view="app")                                                      # then the app went away
-        for _ in range(4):
+        for _ in range(pairing.LINK_IDLE // 10 + 2):
             clock.t += 10
             p.pending("setup", a["offer"])
         self.assertEqual(link_try(p, c["token"])[0], 403)
@@ -300,7 +300,7 @@ class LinkPairing(unittest.TestCase):
         p, _ = store(clock)
         o = p.new_code(fresh=False, view="setup")
         p.new_code(fresh=False, view="app")
-        for _ in range(4):                                                              # the app was throttled
+        for _ in range(pairing.LINK_IDLE // 10 + 2):                                                              # the app was throttled
             clock.t += 10
             self.assertEqual(p.keep("setup", o["offer"]), o["offer"])
         self.assertIsNone(p.keep("app", o["offer"]))
@@ -361,7 +361,7 @@ class LinkPairing(unittest.TestCase):
         p, _ = store(clock)
         o = p.new_code(view="cli-1", perms=["view", "remote"])
         p.new_code(fresh=False, view="cli-2", perms=["view", "remote"])
-        for _ in range(4):                                       # cli-2 killed, cli-1 still polls
+        for _ in range(pairing.LINK_IDLE // 10 + 2):                                       # cli-2 killed, cli-1 still polls
             clock.t += 10
             p.keep("cli-1", o["offer"])
         self.assertEqual(p.link["perms"], ["view", "remote"])

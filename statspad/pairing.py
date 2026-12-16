@@ -5,7 +5,7 @@ How a screen gets in:
   1. On the PC (setup, the app, `statspad pair`) the server makes a pairing offer: a 6-digit code and a one-time
      128-bit link token. The QR is a link /p#t=<token>&... with the token in the URL fragment, which never reaches a
      server log. Both live 10 minutes and work once (either one ends the offer); "New link" and closing the last
-     pairing view cancel them, and the token also dies 30 s after no view asked for it any more (a view that was
+     pairing view cancel them, and the token also dies 5 minutes after no view asked for it any more (a view that was
      killed, not closed). Every pairing view (setup, the app, the CLI) shows the same offer: each registers as a
      viewer, and one that shows an older offer than the server's moves to the current one. The token stays in memory.
   2a. Link: the screen's page proves it has the token (POST /pair/link with HMAC(token, nonce), never the token)
@@ -61,8 +61,9 @@ DEFAULT_PERMS = ("view", "media")
 MCP_PERMS = ("view", "macros")
 KINDS = ("screen", "mcp")
 CODE_TTL = 600                   # s a pairing code (and the link token made with it) is valid
-LINK_IDLE = 30                   # s the link token outlives the last pairing view that stopped asking (they poll
-#                                  every 1-2 s; a closed view leaves at once, this is for one that was killed)
+LINK_IDLE = 300                  # s the link token outlives the last pairing view that stopped asking (they poll
+#                                  every 1-2 s; a closed view leaves at once, this is for one that was killed or hidden
+#                                  while the phone installs the app; CODE_TTL still caps it)
 MAX_VIEWS = 16                   # pairing views (pages, CLI runs) one offer keeps track of
 REQUEST_TTL = 120                # s a request waits for the PC's decision (and for the screen to collect its key)
 CODE_MAX_FAILS = 10              # wrong guesses (from anywhere) before the current code is thrown away

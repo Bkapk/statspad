@@ -171,7 +171,7 @@ Every screen (iPad, phone, browser) is paired once. With Statspad running, on th
   has it with a signature (HMAC-SHA256 of a fresh random value), and the PC sends the new key back encrypted with
   it. The link works once, for 10 minutes, and only while a pairing view on the PC is open (setup, the app and
   the terminal all show the same one; a view that was killed rather than closed leaves it and the code working for
-  up to 30 seconds). A screen that pairs
+  up to 300 seconds). A screen that pairs
   this way gets `view` and `media` only, and the PC shows a notice with its name, IP address and time, with
   **Undo** (removes it and disconnects it at once) and **OK**. The terminal prints the same, with the
   `statspad revoke ID` command to undo it.
