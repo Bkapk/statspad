@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Android: scanning the QR code goes straight to the app page and never uses the one-time link up in the browser tab,
+  also when the tab already had a pairing. *Use this browser instead* is on the install page.
+- Android: an installed app that was already running picks up a new QR scan, keeps the link until the PC has answered,
+  waits for you to tap *Allow*, and doesn't create a second screen for a PC it already belongs to.
+- The pairing link now waits up to 5 minutes (was 30 seconds) while the PC's pairing page is hidden, so installing the app
+  doesn't cancel it. The error for a used or expired link says what to do.
+- The app always loads its files from one version: the service worker goes to the network first and uses its copy only
+  offline.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added

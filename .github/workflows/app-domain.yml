@@ -1,0 +1,37 @@
+name: App domain
+
+# Checks every day that the installable Android app's address (go.statspad.app) still works: a failed scheduled run
+# emails the repository owner.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: TLS certificate is valid for 21 more days
+        run: |
+          set -e
+          cert=$(echo | openssl s_client -connect go.statspad.app:443 -servername go.statspad.app 2>/dev/null | openssl x509)
+          echo "$cert" | openssl x509 -noout -subject -enddate
+          echo "$cert" | openssl x509 -noout -checkend $((21*86400)) || { echo "::error::certificate expires within 21 days"; exit 1; }
+          echo "$cert" | openssl x509 -noout -checkhost go.statspad.app | grep -q "does match" || { echo "::error::certificate is not for go.statspad.app"; exit 1; }
+      - name: Page answers 200 and carries the CSP
+        run: |
+          set -e
+          code=$(curl -sS -o page.html -w '%{http_code}' https://go.statspad.app/)
+          [ "$code" = 200 ] || { echo "::error::HTTP $code"; exit 1; }
+          grep -q 'http-equiv="Content-Security-Policy"' page.html || { echo "::error::CSP meta missing"; exit 1; }
+      - name: GitHub Pages has the domain and enforces HTTPS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh api repos/${{ github.repository }}/pages --jq '"\(.cname) \(.https_enforced)"' | tee pages.txt
+          [ "$(cat pages.txt)" = "go.statspad.app true" ] || { echo "::error::Pages cname or https_enforced is wrong"; exit 1; }

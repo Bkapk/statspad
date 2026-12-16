@@ -13,7 +13,7 @@ device** in the Statspad app, and `uv run statspad pair` in a terminal (on the p
   the screen pairs by itself, with no typing. The link works once, for 10 minutes, and only while a pairing view on
   the PC is open. Setup, the app and the terminal all show the same link and code, so opening one doesn't break the
   QR another shows. Closing the last view ends the link and the code at once; if a view is killed instead of closed
-  (the app crashed, the PC went to sleep), the link and the code keep working for up to 30 seconds. *New link* makes a fresh
+  (the app crashed, the PC went to sleep), the link and the code keep working for up to 300 seconds. *New link* makes a fresh
   one in every view and kills the old one.
 - **No camera?** On the screen, open the short address shown under the QR code (for example
   `192.168.1.20:8790/p`), type the 6-digit code and a name, and tap **Pair**. The code works once, for 10 minutes.
@@ -40,8 +40,11 @@ the PC for a device you don't know.
 **Tip:** on a tablet, add Statspad to the Home Screen first (Safari: Share → Add to Home Screen) and pair from
 there. A Home Screen app can keep its own storage, separate from the browser's.
 
-**On Android** (Chrome 158 or newer) the QR code offers the Statspad app, and the one-time link goes along with it: tap
-*Get the app*, *Install*, then open it from its icon and tap *Allow*. *Use this browser* pairs the tab instead. If the
+**On Android** (Chrome 158 or newer) the QR code opens the Statspad app page (go.statspad.app) straight away, and the one-time
+link goes along with it. The browser tab never uses the link up: tap *Install*, open the app from its icon and tap
+*Allow*, and it pairs by itself, also when it was already running in the background. If the app already belongs to that
+PC, a new scan just reconnects it. *Use this browser instead*, on the install page, goes back to the PC's page and pairs
+the tab. If the
 app says Chrome blocks it from your home network, open Chrome's *Settings › Site settings › All sites ›
 go.statspad.app* and allow local network access.
 

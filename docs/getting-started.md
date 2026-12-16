@@ -75,9 +75,9 @@ Open the address on the tablet. If your browser supports it, add Statspad to the
 to Home Screen) so it opens full screen, and pair from there. Swipe between pages, or tap the dots at the bottom for
 a menu of every page.
 
-On Android, use Chrome 158 or newer and scan the QR code: it offers the Statspad app. Tap **Get the app**, then
-**Install**, open Statspad from its icon and tap **Allow** when Chrome asks about your local network. Install it before
-pairing: scan a new code if the first one ran out (they last 10 minutes).
+On Android, use Chrome 158 or newer and scan the QR code: it opens the Statspad app page. Tap **Install**,
+open Statspad from its icon and tap **Allow** when Chrome asks about your local network; it pairs by itself. The code
+waits up to 5 minutes while you install, and it lasts 10 minutes at most: scan a new one if it ran out.
 
 ## 5. Run it in the background
 
